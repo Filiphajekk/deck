@@ -30,4 +30,5 @@ export interface Config {
   obs: ObsConfig;
   firstRunDone: boolean;
   uipiHintShown: boolean;
+  checkUpdates: boolean;
 }

@@ -71,6 +71,8 @@ pub struct Config {
     pub first_run_done: bool,
     /// The "run as administrator" hint for elevated windows was already shown once.
     pub uipi_hint_shown: bool,
+    /// Look for a new version on GitHub in the background.
+    pub check_updates: bool,
 }
 
 impl Default for Config {
@@ -87,6 +89,7 @@ impl Default for Config {
             obs: ObsConfig::default(),
             first_run_done: false,
             uipi_hint_shown: false,
+            check_updates: true,
         }
     }
 }

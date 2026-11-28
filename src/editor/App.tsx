@@ -31,6 +31,7 @@ import { SettingsTab } from "./SettingsTab";
 import { cx } from "./ui";
 import { WelcomeWizard } from "./WelcomeWizard";
 import { PluginsTab, usePluginPalette, PluginInspector } from "./plugins";
+import { UpdateBanner } from "./updates";
 
 type Tab = "profiles" | "settings" | "plugins";
 
@@ -256,6 +257,7 @@ function Editor({ config, setConfig }: { config: Config; setConfig: (c: Config) 
           <div className="flex-1" />
           <span className="text-xs text-neutral-500">{t("editor.autosave")}</span>
         </header>
+        <UpdateBanner onOpenSettings={() => setTab("settings")} />
 
         {tab === "profiles" && profile && (
           <div className="flex min-h-0 flex-1">

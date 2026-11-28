@@ -7,5 +7,9 @@ src-tauri/gen/schemas
 .claude/settings.local.json
 src-tauri/target-clippy
 
+# Release builds: published on GitHub Releases, not committed
+/release
+/Deckless-Setup.exe
+
 # Third-party plugin packages (never commit them)
 *.streamDeckPlugin

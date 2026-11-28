@@ -27,6 +27,7 @@ pub mod sdk_host;
 pub mod state;
 pub mod store;
 pub mod tray;
+pub mod updater;
 pub mod windows_ops;
 
 use std::sync::atomic::Ordering;
@@ -108,6 +109,7 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--autostart"]),
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
@@ -150,6 +152,9 @@ pub fn run() {
             commands::open_url,
             commands::store_catalog,
             commands::store_install,
+            commands::update_status,
+            commands::update_check,
+            commands::update_install,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -179,6 +184,7 @@ pub fn run() {
             let tray = tray::create(&handle, core.lang(), false)?;
             app.manage(tray);
             app::sync_autostart(&handle);
+            updater::start_background_checks(handle.clone());
 
             if !autostarted {
                 editor_window::open(&handle, None);

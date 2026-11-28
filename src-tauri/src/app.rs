@@ -169,6 +169,13 @@ pub fn sync_autostart(app: &AppHandle) {
 /// if closing the windows takes too long, so quitting can never hang.
 pub fn quit(app: &AppHandle) {
     tracing::info!("quit requested");
+    prepare_exit();
+    app.exit(0);
+}
+
+/// Everything that must happen before the process ends (quit, or an update that runs
+/// the installer and exits).
+pub fn prepare_exit() {
     crate::diag::set_exiting();
     // The fallback starts first and takes no locks: whatever hangs below, the process ends.
     // TerminateProcess skips DLL shutdown code, which can itself hang (std::process::exit).
@@ -187,5 +194,4 @@ pub fn quit(app: &AppHandle) {
         h.kill_all_now();
     }
     crate::logging::flush();
-    app.exit(0);
 }

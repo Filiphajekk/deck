@@ -508,3 +508,33 @@ pub async fn store_install(id: String) -> CmdResult<crate::sdk_host::PluginInfo>
         .map_err(err)?
         .map_err(|e| format!("{e:#}"))
 }
+
+// ---------------------------------------------------------------------------------------
+// Updates from GitHub Releases.
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateStatus {
+    current_version: &'static str,
+    /// Found by the last (background) check.
+    available: Option<crate::updater::UpdateInfo>,
+}
+
+#[tauri::command]
+pub fn update_status() -> UpdateStatus {
+    UpdateStatus {
+        current_version: crate::updater::current_version(),
+        available: crate::updater::available(),
+    }
+}
+
+#[tauri::command]
+pub async fn update_check(app: tauri::AppHandle) -> CmdResult<Option<crate::updater::UpdateInfo>> {
+    crate::updater::check(&app).await.map_err(err)
+}
+
+/// Downloads and installs the update; on success the app closes and the new one starts.
+#[tauri::command]
+pub async fn update_install(app: tauri::AppHandle) -> CmdResult<()> {
+    crate::updater::install(&app).await.map_err(err)
+}

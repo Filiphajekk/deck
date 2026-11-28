@@ -18,14 +18,18 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "publisher": "Deckless",
     "shortDescription": "Stream Deck bez Stream Decku",
     "longDescription": "Panel tlačítek u kurzoru myši: zkratky, média, zvuk, okna, OBS a pluginy pro Stream Deck.",
     "category": "Utility",
     "fileAssociations": [
       {
-        "ext": ["streamDeckPlugin"],
+        "ext": [
+          "streamDeckPlugin"
+        ],
         "name": "Stream Deck Plugin",
         "description": "Stream Deck plugin",
         "role": "Viewer"
@@ -40,8 +44,22 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["Czech", "English"],
+        "languages": [
+          "Czech",
+          "English"
+        ],
         "displayLanguageSelector": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlENjdEMTMxQjk5MjA3OEYKUldTUEI1SzVNZEZubllQZVUrcnI5b3ZBK1M0TW9KalVQakpNK3o3UEd3U3JQTFMxNVFNTGZXa2gK",
+      "endpoints": [
+        "https://github.com/Filiphajekk/deck/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

@@ -315,5 +315,21 @@
   "store.cat.productivity": "Produktivita",
   "store.cat.info": "Informace",
   "store.cat.developer": "Vývoj",
-  "store.cat.games": "Hry"
+  "store.cat.games": "Hry",
+  "update.title": "Aktualizace",
+  "update.current": "Máš verzi {version}.",
+  "update.auto": "Kontrolovat aktualizace automaticky",
+  "update.autoHint": "Deckless se po spuštění a pak každých 6 hodin podívá na GitHub, jestli je nová verze. Sám nic neinstaluje, jen ukáže lištu.",
+  "update.check": "Zkontrolovat aktualizace",
+  "update.install": "Aktualizovat na {version}",
+  "update.installShort": "Aktualizovat",
+  "update.upToDate": "Máš nejnovější verzi.",
+  "update.failed": "Aktualizace se nepovedla:",
+  "update.downloading": "Stahuji aktualizaci… {percent} %",
+  "update.installing": "Instaluji, Deckless se za chvíli sám znovu spustí…",
+  "update.whatsNew": "Co je nového ve verzi {version}",
+  "update.noNotes": "K této verzi nejsou poznámky.",
+  "update.banner": "Je k dispozici nová verze {version} (máš {current}).",
+  "update.details": "Co je nového",
+  "update.later": "Teď ne"
 }

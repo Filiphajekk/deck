@@ -8,11 +8,11 @@
 - **Profily podle aplikace:** v prohlížeči jiná tlačítka než ve VS Code, panel se přepne sám.
 - **Pluginy pro Stream Deck:** existující pluginy (Discord, Spotify, Twitch, Home Assistant…) fungují i tady.
 
-Aplikace je zdarma, běží jen lokálně, nemá účty ani telemetrii. Po síti komunikuje jen s localhostem (OBS a pluginy) a s GitHubem, když instaluješ plugin z obchodu.
+Aplikace je zdarma, běží jen lokálně, nemá účty ani telemetrii. Po síti komunikuje jen s localhostem (OBS a pluginy), s GitHubem, když instaluješ plugin z obchodu nebo hledáš aktualizaci, a s nodejs.org, když plugin potřebuje Node.js.
 
 ## Instalace
 
-**Nejrychleji:** spusť **[`Deckless-Setup.exe`](Deckless-Setup.exe)** z hlavní složky (na GitHubu na něj klikni a dej *Download raw file*).
+**Nejrychleji:** stáhni **[`Deckless-Setup.exe`](https://github.com/Filiphajekk/deck/releases/latest/download/Deckless-Setup.exe)** (nejnovější verze) a spusť ho. Všechny verze i s tím, co se v nich změnilo, jsou v [Releases](https://github.com/Filiphajekk/deck/releases) a v [CHANGELOG.md](CHANGELOG.md), takže jde stáhnout i starší verze.
 
 **Z příkazové řádky** (PowerShell):
 
@@ -29,7 +29,7 @@ Tichá instalace bez okna instalátoru:
 Nebo v obyčejném `cmd`:
 
 ```cmd
-curl -L -o %TEMP%\Deckless-Setup.exe https://github.com/Filiphajekk/deck/raw/main/Deckless-Setup.exe && %TEMP%\Deckless-Setup.exe
+curl -L -o %TEMP%\Deckless-Setup.exe https://github.com/Filiphajekk/deck/releases/latest/download/Deckless-Setup.exe && %TEMP%\Deckless-Setup.exe
 ```
 
 Po instalaci se Deckless spustí a usadí se v oznamovací oblasti (vedle hodin). Ve výchozím stavu se spouští po přihlášení. Instaluje se jen pro aktuálního uživatele, správce není potřeba.
@@ -37,6 +37,10 @@ Po instalaci se Deckless spustí a usadí se v oznamovací oblasti (vedle hodin)
 Instalátor není digitálně podepsaný, takže Windows SmartScreen může varovat. Klikni na *Další informace* → *Přesto spustit*.
 
 Potřebuješ Windows 10 nebo 11 (x64) s WebView2. Ve Windows 11 je WebView2 předinstalovaný, do Windows 10 ho instalátor případně doinstaluje.
+
+### Aktualizace
+
+Deckless se aktualizuje sám. Když vyjde nová verze, editor ukáže lištu s tlačítkem **Aktualizovat**; v *Nastavení → Aktualizace* je **Zkontrolovat aktualizace** a co je nového. Aktualizace se stáhne z GitHub Releases, ověří se její podpis a Deckless se spustí v nové verzi. Profily, nastavení i pluginy zůstanou.
 
 ## První kroky
 
@@ -69,7 +73,7 @@ Katalog je v `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` zkon
    - na kartě **Pluginy** tlačítkem *Instalovat plugin ze souboru*.
 3. Akce pluginu najdeš v editoru v kategorii **Pluginy**. Jejich nastavení (Property Inspector) se zobrazí vpravo po kliknutí na tlačítko.
 
-Hodně pluginů je napsaných v Node.js. Instalovat ho nemusíš: když instaluješ první takový plugin, Deckless si sám stáhne z nodejs.org verzi, kterou plugin potřebuje (asi 30–40 MB, ověřenou podle pevně zadaného SHA-256), uloží ji do `%APPDATA%\Decklessuntimes` a plugin spustí. Průběh je vidět na kartě Pluginy.
+Hodně pluginů je napsaných v Node.js. Instalovat ho nemusíš: když instaluješ první takový plugin, Deckless si sám stáhne z nodejs.org verzi, kterou plugin potřebuje (asi 30–40 MB, ověřenou podle pevně zadaného SHA-256), uloží ji do `%APPDATA%\Deckless\runtimes` a plugin spustí. Průběh je vidět na kartě Pluginy.
 
 Podporované jsou akce pro klasická tlačítka. Akce určené jen pro otočné ovladače (Stream Deck +) jsou označené jako nepodporované.
 
@@ -108,7 +112,14 @@ Potřebuješ:
 npm install
 npm run tauri dev       # vývojová verze
 npm run tauri build     # instalátor NSIS v src-tauri\target\release\bundle\nsis
-npm run installer       # totéž a navíc ho zkopíruje do Deckless-Setup.exe v hlavní složce
+npm run installer       # totéž a navíc ho zkopíruje do Deckless-Setup.exe v hlavní složce (necommituje se)
+```
+
+Vydání nové verze (potřebuje podpisový klíč v `%USERPROFILE%\.deckless-release\updater.key`):
+
+```powershell
+npm run release -- 1.1.0 --dry-run   # sestaví a zkontroluje vše, nic nezmění
+npm run release -- 1.1.0             # poznámky z „Unreleased" v CHANGELOG.md, tag, vydání na GitHubu
 ```
 
 Testy a kontroly:

@@ -1,5 +1,5 @@
 // Settings tab (SPEC 8): trigger, mouse button, hold threshold, appearance, language,
-// autostart, run as administrator, OBS, backup and logs.
+// autostart, run as administrator, updates, OBS, backup and logs.
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { Download, FileText, ShieldAlert, Upload } from "lucide-react";
@@ -9,6 +9,7 @@ import { api } from "../lib/api";
 import type { Config, MouseTrigger } from "../types/config";
 import { HotkeyInput } from "./HotkeyInput";
 import { Btn, Field, Modal, NumberInput, Section, Select, TextInput, Toggle } from "./ui";
+import { UpdateSection } from "./updates";
 
 export function SettingsTab({
   config,
@@ -187,6 +188,13 @@ export function SettingsTab({
               <ShieldAlert size={14} /> {t("settings.isElevated")}
             </p>
           )}
+        </Section>
+
+        <Section title={t("update.title")}>
+          <UpdateSection
+            checkUpdates={config.checkUpdates}
+            onCheckUpdates={(v) => set("checkUpdates", v)}
+          />
         </Section>
 
         <Section title="OBS">

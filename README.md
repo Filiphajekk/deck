@@ -8,11 +8,11 @@
 - **Per-app profiles:** different buttons in your browser than in VS Code, and the panel switches on its own.
 - **Stream Deck plugins:** existing plugins (Discord, Spotify, Twitch, Home Assistant…) work here too.
 
-The app is free and runs locally only. It has no accounts and no telemetry. It only talks to localhost (OBS and plugins), and to GitHub when you install a plugin from the store.
+The app is free and runs locally only. It has no accounts and no telemetry. It only talks to localhost (OBS and plugins), to GitHub when you install a plugin from the store or look for an update, and to nodejs.org when a plugin needs Node.js.
 
 ## Installation
 
-**Quickest:** run **[`Deckless-Setup.exe`](Deckless-Setup.exe)** from this folder (on GitHub: click it, then *Download raw file*).
+**Quickest:** download **[`Deckless-Setup.exe`](https://github.com/Filiphajekk/deck/releases/latest/download/Deckless-Setup.exe)** (the latest version) and run it. Every version, with what changed in it, is in [Releases](https://github.com/Filiphajekk/deck/releases) and in [CHANGELOG.md](CHANGELOG.md), so older versions can be downloaded too.
 
 **From the command line** (PowerShell):
 
@@ -29,7 +29,7 @@ Silent install without the installer window:
 Or with plain `cmd`:
 
 ```cmd
-curl -L -o %TEMP%\Deckless-Setup.exe https://github.com/Filiphajekk/deck/raw/main/Deckless-Setup.exe && %TEMP%\Deckless-Setup.exe
+curl -L -o %TEMP%\Deckless-Setup.exe https://github.com/Filiphajekk/deck/releases/latest/download/Deckless-Setup.exe && %TEMP%\Deckless-Setup.exe
 ```
 
 After installation Deckless starts and sits in the notification area (next to the clock). By default it starts when you sign in. It installs for the current user only, so no administrator rights are needed.
@@ -37,6 +37,10 @@ After installation Deckless starts and sits in the notification area (next to th
 The installer is not code-signed, so Windows SmartScreen may warn you. Click *More info* → *Run anyway*.
 
 You need Windows 10 or 11 (x64) with WebView2. WebView2 comes with Windows 11; on Windows 10 the installer adds it if it is missing.
+
+### Updates
+
+Deckless updates itself. When a new version is out, the editor shows a bar with **Update**; *Settings → Updates* has **Check for updates** and what changed. The update comes from GitHub Releases, its signature is checked, and Deckless restarts in the new version. Profiles, settings and plugins stay.
 
 ## Getting started
 
@@ -69,7 +73,7 @@ The catalog is `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` ch
    - on the **Plugins** tab, use *Install plugin from file*.
 3. The plugin's actions appear in the editor under **Plugins**. Their settings (Property Inspector) show up on the right when you click the button.
 
-Many plugins are written in Node.js. You do not need to install it: the first time such a plugin is installed, Deckless downloads the Node.js version the plugin asks for from nodejs.org (about 30–40 MB, checked against a pinned SHA-256) into `%APPDATA%\Decklessuntimes` and starts the plugin. The Plugins tab shows the progress.
+Many plugins are written in Node.js. You do not need to install it: the first time such a plugin is installed, Deckless downloads the Node.js version the plugin asks for from nodejs.org (about 30–40 MB, checked against a pinned SHA-256) into `%APPDATA%\Deckless\runtimes` and starts the plugin. The Plugins tab shows the progress.
 
 Actions for regular keys are supported. Actions made only for dials (Stream Deck +) are marked as unsupported.
 
@@ -108,7 +112,14 @@ You need:
 npm install
 npm run tauri dev       # development build
 npm run tauri build     # NSIS installer in src-tauri\target\release\bundle\nsis
-npm run installer       # the same, and copies it to Deckless-Setup.exe in the root
+npm run installer       # the same, and copies it to Deckless-Setup.exe in the root (not committed)
+```
+
+Releasing a version (needs the signing key in `%USERPROFILE%\.deckless-release\updater.key`):
+
+```powershell
+npm run release -- 1.1.0 --dry-run   # build and check everything, change nothing
+npm run release -- 1.1.0             # notes from CHANGELOG.md "Unreleased", tag, GitHub release
 ```
 
 Tests and checks:

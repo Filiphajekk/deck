@@ -315,5 +315,21 @@
   "store.cat.productivity": "Productivity",
   "store.cat.info": "Info",
   "store.cat.developer": "Developer",
-  "store.cat.games": "Games"
+  "store.cat.games": "Games",
+  "update.title": "Updates",
+  "update.current": "You have version {version}.",
+  "update.auto": "Check for updates automatically",
+  "update.autoHint": "After start and then every 6 hours Deckless looks on GitHub for a new version. It never installs on its own, it only shows a bar.",
+  "update.check": "Check for updates",
+  "update.install": "Update to {version}",
+  "update.installShort": "Update",
+  "update.upToDate": "You have the latest version.",
+  "update.failed": "The update failed:",
+  "update.downloading": "Downloading the update… {percent} %",
+  "update.installing": "Installing, Deckless restarts by itself in a moment…",
+  "update.whatsNew": "What's new in version {version}",
+  "update.noNotes": "This version has no notes.",
+  "update.banner": "A new version {version} is available (you have {current}).",
+  "update.details": "What's new",
+  "update.later": "Not now"
 }

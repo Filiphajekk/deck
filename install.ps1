@@ -7,7 +7,7 @@
 param([switch]$Silent)
 
 $ErrorActionPreference = "Stop"
-$url = "https://github.com/Filiphajekk/deck/raw/main/Deckless-Setup.exe"
+$url = "https://github.com/Filiphajekk/deck/releases/latest/download/Deckless-Setup.exe"
 $out = Join-Path $env:TEMP "Deckless-Setup.exe"
 
 Write-Host "Downloading Deckless..."

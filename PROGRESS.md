@@ -64,6 +64,12 @@ See the list at the end of the session report; highlights of what is *not* done:
 - ✅ cargo test, clippy, Vitest, typecheck, lint; installer rebuilt.
 - Not checked in the UI here: Deckless was running as the user's installed copy, so it was not closed for screenshot checks.
 
+## Releases and in-app updates (2026-11-28)
+- CHANGELOG.md, `npm run release` (scripts/release.mjs), updater in the app (Settings → Updates, banner in the editor), signing key generated outside the repo.
+- ✅ `npm run release -- 1.0.0 --dry-run`: signed installer, `.sig` and `latest.json` built, versions put back. `cargo run --example verify_update -- ../release/v1.0.0`: signature valid, modified installer rejected.
+- ✅ Vitest (incl. release script helpers), typecheck, lint, cargo test, clippy, fmt, prettier.
+- Not yet tested: a real update from one release to the next. The running app on this PC is 0.1.0 without an updater, so 1.0.0 has to be installed once by hand; the first in-app update is 1.0.0 → the next version.
+
 ## Open points
 - Run `Deckless_0.1.0_x64-setup.exe`, check it installs and starts (tray icon), and that double-clicking a `.streamDeckPlugin` installs the plugin.
 

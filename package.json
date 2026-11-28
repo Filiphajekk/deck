@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "installer": "tauri build && node scripts/copy-installer.mjs"
+    "installer": "tauri build && node scripts/copy-installer.mjs",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.5",

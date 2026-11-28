@@ -33,7 +33,9 @@ async function pinnedAsset(url) {
 }
 
 async function latestAsset(repo, fallbackUrl) {
-  const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, { headers: UA });
+  const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, {
+    headers: UA,
+  });
   // Without a token GitHub allows 60 API calls per hour; fall back to the pinned download.
   if (!res.ok && fallbackUrl) return pinnedAsset(fallbackUrl);
   if (!res.ok) throw new Error(`GitHub API ${res.status}`);
@@ -96,7 +98,8 @@ function windowsRuntime(m) {
   const code = (m.CodePathWin ?? m.CodePath ?? "").trim();
   if (!code) return null;
   if (/\.html?$/i.test(code)) return "html";
-  if (m.Nodejs || /\.(m|c)?js$/i.test(code)) return `node${m.Nodejs?.Version ? " " + m.Nodejs.Version : ""}`;
+  if (m.Nodejs || /\.(m|c)?js$/i.test(code))
+    return `node${m.Nodejs?.Version ? " " + m.Nodejs.Version : ""}`;
   // Unknown or missing extension: the Stream Deck app runs `<name>.exe` on Windows.
   return "exe";
 }
@@ -132,13 +135,24 @@ const args = process.argv.slice(2);
 // Arguments: "owner/repo" or "owner/repo=https://github.com/.../download/tag/asset".
 const entries = args.length
   ? args.map((a) => a.split("="))
-  : JSON.parse(readFileSync("src-tauri/store/catalog.json", "utf8")).plugins.map((p) => [p.repo, p.url]);
+  : JSON.parse(readFileSync("src-tauri/store/catalog.json", "utf8")).plugins.map((p) => [
+      p.repo,
+      p.url,
+    ]);
 for (const [repo, url] of entries) {
   try {
     const r = await check(repo, url);
     console.log(
-      [r.ok ? "OK" : "SKIP", repo, r.uuid ?? "", r.runtime ?? "", r.actions ?? "", r.version ?? "", r.sizeKb ?? "", r.reason]
-        .join("\t"),
+      [
+        r.ok ? "OK" : "SKIP",
+        repo,
+        r.uuid ?? "",
+        r.runtime ?? "",
+        r.actions ?? "",
+        r.version ?? "",
+        r.sizeKb ?? "",
+        r.reason,
+      ].join("\t"),
     );
   } catch (e) {
     console.log(["ERR", repo, "", "", "", "", "", e.message].join("\t"));

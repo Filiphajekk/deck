@@ -9,6 +9,8 @@ What changes between Deckless versions. Every version is in GitHub [Releases](ht
 
 ## Unreleased
 
+## 1.0.0 – 2026-11-28
+
 ### Česky
 
 První vydaná verze.
@@ -32,3 +34,4 @@ First released version.
 - Node.js plugins work without installing Node.js: the app downloads and verifies the version the plugin needs and shows the progress.
 - Stability: crashing plugins restart by themselves and stop after repeated crashes, app start does not wait for plugins, downloads work with antivirus HTTPS inspection.
 - In-app updates: Settings → Updates, or the bar that appears when a new version is out.
+

@@ -72,6 +72,7 @@ See the list at the end of the session report; highlights of what is *not* done:
 
 ## Open points
 - Run `Deckless_0.1.0_x64-setup.exe`, check it installs and starts (tray icon), and that double-clicking a `.streamDeckPlugin` installs the plugin.
+- SmartScreen warns on the first install of the unsigned `Deckless-Setup.exe` (in-app updates are not affected: files the app downloads have no Mark of the Web). Options checked 2026-11-28: SignPath Foundation (free; needs an OSI licence, CI builds and an approved application; publisher "SignPath Foundation"), an OV certificate (~300–500 USD/year, publisher = the user, reputation still builds over weeks), Azure Artifact Signing (not for individuals outside US/Canada). The user decided to leave it for now.
 
 ## Known issues
 - Input injected by another process is dropped while the editor (WebView2) is the foreground window; real input is fine.

@@ -91,6 +91,12 @@ fn test_plugin_full_cycle() {
     // willAppear → plugin answers with setTitle "0".
     show_button(&host);
     wait_for("initial title", || title(&host).as_deref() == Some("0"));
+    // setImage with a file path ("icon") becomes the plugin's icon.svg as image data.
+    wait_for("image from a file path", || {
+        host.runtime_visual(CONTEXT)
+            .and_then(|(_, img, _)| img)
+            .is_some_and(|i| i.starts_with("data:image/svg+xml;base64,"))
+    });
 
     // Selecting the button = keyDown + keyUp → setTitle "1" and setSettings {count: 1}.
     host.press(PLUGIN, ACTION, CONTEXT, (1, 0)).unwrap();

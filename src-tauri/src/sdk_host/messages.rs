@@ -38,6 +38,8 @@ pub enum Incoming {
     },
     GetSettings {
         context: String,
+        /// Request id (SDK 7.1 message identifiers); echoed in the answer.
+        id: Option<String>,
     },
     SetGlobalSettings {
         context: String,
@@ -45,6 +47,20 @@ pub enum Incoming {
     },
     GetGlobalSettings {
         context: String,
+        id: Option<String>,
+    },
+    /// Secrets come from the Elgato Marketplace; we have none (SDK 6.9).
+    GetSecrets {
+        context: String,
+    },
+    /// Files embedded in an action when it is exported (SDK 7.1).
+    GetResources {
+        context: String,
+        id: Option<String>,
+    },
+    SetResources {
+        context: String,
+        resources: Value,
     },
     OpenUrl {
         url: String,
@@ -75,6 +91,10 @@ fn s(v: &Value, k: &str) -> String {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string()
+}
+
+fn opt_id(v: &Value) -> Option<String> {
+    v.get("id").and_then(Value::as_str).map(String::from)
 }
 
 fn opt_state(payload: &Value) -> Option<u8> {
@@ -123,12 +143,27 @@ pub fn parse(text: &str) -> anyhow::Result<Incoming> {
             context,
             settings: payload,
         },
-        "getSettings" => Incoming::GetSettings { context },
+        "getSettings" => Incoming::GetSettings {
+            context,
+            id: opt_id(&v),
+        },
         "setGlobalSettings" => Incoming::SetGlobalSettings {
             context,
             settings: payload,
         },
-        "getGlobalSettings" => Incoming::GetGlobalSettings { context },
+        "getGlobalSettings" => Incoming::GetGlobalSettings {
+            context,
+            id: opt_id(&v),
+        },
+        "getSecrets" => Incoming::GetSecrets { context },
+        "getResources" => Incoming::GetResources {
+            context,
+            id: opt_id(&v),
+        },
+        "setResources" => Incoming::SetResources {
+            context,
+            resources: payload,
+        },
         "openUrl" => Incoming::OpenUrl {
             url: s(&payload, "url"),
         },
@@ -183,6 +218,28 @@ pub fn instance_event(event: &str, i: &Instance) -> Value {
         "context": i.context,
         "device": DEVICE_ID,
         "payload": key_payload(i),
+    })
+}
+
+/// Adds the request id of a "get" message to its answer (SDK 7.1 message identifiers).
+pub fn with_id(mut msg: Value, id: Option<&str>) -> Value {
+    if let (Some(id), Some(obj)) = (id, msg.as_object_mut()) {
+        obj.insert("id".into(), Value::String(id.to_string()));
+    }
+    msg
+}
+
+pub fn secrets() -> Value {
+    json!({ "event": "didReceiveSecrets", "payload": { "secrets": {} } })
+}
+
+pub fn resources(action: &str, context: &str, resources: &Value) -> Value {
+    json!({
+        "action": action,
+        "event": "didReceiveResources",
+        "context": context,
+        "device": DEVICE_ID,
+        "payload": { "resources": resources },
     })
 }
 
@@ -276,12 +333,45 @@ pub fn info_json(
 }
 
 /// Stream Deck application version reported to plugins. Plugins compare it with the
-/// minimum version in their manifest, so it must be recent enough.
-pub const HOST_VERSION: &str = "6.8.0";
+/// minimum version in their manifest, and the official SDK refuses features (secrets 6.9,
+/// resources and message ids 7.1) below their version, so it must be recent enough; the
+/// host implements what those versions added for keys.
+pub const HOST_VERSION: &str = "7.1.0";
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn newer_sdk_requests_are_understood() {
+        assert_eq!(
+            parse(r#"{"event":"getSettings","context":"c1","id":"r-7"}"#).unwrap(),
+            Incoming::GetSettings {
+                context: "c1".into(),
+                id: Some("r-7".into())
+            }
+        );
+        assert_eq!(
+            parse(r#"{"event":"getSecrets","context":"p"}"#).unwrap(),
+            Incoming::GetSecrets {
+                context: "p".into()
+            }
+        );
+        assert_eq!(
+            parse(r#"{"event":"setResources","context":"c","payload":{"a":"x.png"}}"#).unwrap(),
+            Incoming::SetResources {
+                context: "c".into(),
+                resources: json!({"a": "x.png"})
+            }
+        );
+        // The answer carries the request id; without one nothing is added.
+        let msg = with_id(global_settings(&json!({})), Some("r-1"));
+        assert_eq!(msg["id"], "r-1");
+        assert!(with_id(secrets(), None).get("id").is_none());
+        assert_eq!(secrets()["payload"]["secrets"], json!({}));
+        // Plugins compare this with "Software.MinimumVersion" and the SDK's feature checks.
+        assert!(HOST_VERSION.starts_with("7."));
+    }
 
     #[test]
     fn parses_plugin_messages() {

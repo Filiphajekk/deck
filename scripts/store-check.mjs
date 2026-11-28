@@ -8,6 +8,11 @@ import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 
 const UA = { "User-Agent": "deckless-store-check" };
+// GITHUB_TOKEN (optional) lifts the API limit of 60 requests per hour. Sent to the API
+// only, never to the download hosts.
+const API = process.env.GITHUB_TOKEN
+  ? { ...UA, Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+  : UA;
 
 /** Picks the Windows build when a release has several assets. Mirrors src-tauri/src/store.rs. */
 export function pickAsset(assets) {
@@ -34,7 +39,7 @@ async function pinnedAsset(url) {
 
 async function latestAsset(repo, fallbackUrl) {
   const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, {
-    headers: UA,
+    headers: API,
   });
   // Without a token GitHub allows 60 API calls per hour; fall back to the pinned download.
   if (!res.ok && fallbackUrl) return pinnedAsset(fallbackUrl);

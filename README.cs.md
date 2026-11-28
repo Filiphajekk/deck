@@ -60,7 +60,7 @@ Deckless se aktualizuje sám. Když vyjde nová verze, editor ukáže lištu s t
 
 ### Obchod s pluginy
 
-Na kartě **Pluginy → Obchod** je 39 vybraných open-source pluginů, které fungují ve Windows: Microsoft Teams, Google Meet, Spotify, Home Assistant, OBS, HWiNFO, Bitwarden, Docker, VS Code, IDE od JetBrains, SimHub a další. Vyber kategorii nebo hledej a klikni na **Instalovat**. Plugin se stáhne přímo z GitHubu jeho autora (nejnovější verze, nebo ověřená verze, když GitHub nejde načíst). Každý plugin má vlastní licenci.
+Na kartě **Pluginy → Obchod** je 69 vybraných pluginů, které fungují ve Windows: Discord (přes Lazy Deck), Microsoft Teams, TeamSpeak, Spotify, YouTube Music, Claude, Steam, iRacing, Microsoft Flight Simulator, Helldivers 2, OBS, Twitch, Home Assistant, HWiNFO, Bitwarden, Docker, VS Code a další. Každý z nich před zařazením automatický testovací stend (`examples/plugin_bench.rs`) nainstaloval, spustil, mačkal jeho tlačítka a otevřel jeho nastavení. Vyber kategorii nebo hledej a klikni na **Instalovat**. Plugin se stáhne přímo z GitHubu jeho autora (nejnovější verze, nebo ověřená verze, když GitHub nejde načíst). Každý plugin má vlastní licenci.
 
 Katalog je v `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` zkontroluje všechny položky (soubor v release, čitelný manifest s kódem pro Windows).
 
@@ -73,7 +73,7 @@ Katalog je v `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` zkon
    - na kartě **Pluginy** tlačítkem *Instalovat plugin ze souboru*.
 3. Akce pluginu najdeš v editoru v kategorii **Pluginy**. Jejich nastavení (Property Inspector) se zobrazí vpravo po kliknutí na tlačítko.
 
-Hodně pluginů je napsaných v Node.js. Instalovat ho nemusíš: když instaluješ první takový plugin, Deckless si sám stáhne z nodejs.org verzi, kterou plugin potřebuje (asi 30–40 MB, ověřenou podle pevně zadaného SHA-256), uloží ji do `%APPDATA%\Deckless\runtimes` a plugin spustí. Průběh je vidět na kartě Pluginy.
+Hodně pluginů je napsaných v Node.js. Instalovat ho nemusíš: když instaluješ první takový plugin, Deckless si sám stáhne z nodejs.org verzi, kterou plugin potřebuje (asi 30–40 MB, ověřenou podle pevně zadaného SHA-256), uloží ji do `%APPDATA%\Deckless\runtimes` a plugin spustí. Průběh je vidět na kartě Pluginy. Stejně fungují pluginy napsané v C#, které potřebují .NET: když ve Windows chybí verze, kterou plugin chce, Deckless ji stáhne od Microsoftu (asi 35–75 MB, ověřenou podle pevně zadaného SHA-512).
 
 Podporované jsou akce pro klasická tlačítka. Akce určené jen pro otočné ovladače (Stream Deck +) jsou označené jako nepodporované.
 

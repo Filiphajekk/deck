@@ -8,13 +8,12 @@
 //! Only `node.exe` and its licence are extracted (plugins bring their own `node_modules`).
 
 use std::collections::HashMap;
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use anyhow::{bail, Context};
 use parking_lot::Mutex;
-use sha2::{Digest, Sha256};
+use sha2::Sha256;
 
 /// One pinned Node.js release (hashes from the release's SHASUMS256.txt).
 #[derive(Debug, PartialEq, Eq)]
@@ -57,7 +56,6 @@ const RELEASES: &[NodeRelease] = &[
 /// Manifests without a Node version run on Node 20 in the Stream Deck app.
 pub const DEFAULT_MAJOR: u32 = 20;
 const MAX_DOWNLOAD: u64 = 120 * 1024 * 1024;
-const USER_AGENT: &str = concat!("Deckless/", env!("CARGO_PKG_VERSION"));
 
 /// The release used for a requested major: the same major, else the closest newer one
 /// (Node keeps backwards compatibility within reason), else the newest we have.
@@ -206,29 +204,8 @@ fn download_and_install(
     tracing::info!(%url, "downloading Node.js for plugins");
     let part = root.join(format!(".node-{}.zip.part", r.version));
     let result = (|| {
-        let mut resp = agent()
-            .get(&url)
-            .header("User-Agent", USER_AGENT)
-            .call()
+        crate::net::download(&agent(), &url, &part, MAX_DOWNLOAD, r.size, progress)
             .context("cannot download Node.js")?;
-        let total = resp.body().content_length().unwrap_or(r.size);
-        let mut reader = resp.body_mut().with_config().limit(MAX_DOWNLOAD).reader();
-        let mut file = std::fs::File::create(&part)?;
-        let mut buf = vec![0u8; 256 * 1024];
-        let mut got = 0u64;
-        loop {
-            let n = reader
-                .read(&mut buf)
-                .context("the download was interrupted")?;
-            if n == 0 {
-                break;
-            }
-            file.write_all(&buf[..n])?;
-            got += n as u64;
-            progress(got, total);
-        }
-        file.sync_all()?;
-        drop(file);
         install_zip(&part, root, r)
     })();
     let _ = std::fs::remove_file(&part);
@@ -238,15 +215,7 @@ fn download_and_install(
 /// Verifies the downloaded zip and extracts `node.exe` (+ licence) into its final folder.
 /// The folder appears only when complete, so a cut-off download is never used.
 pub fn install_zip(zip_path: &Path, root: &Path, r: &NodeRelease) -> anyhow::Result<PathBuf> {
-    let mut hasher = Sha256::new();
-    let mut f = std::fs::File::open(zip_path)?;
-    std::io::copy(&mut f, &mut hasher)?;
-    let hash: String = hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    if hash != r.sha256 {
+    if crate::net::file_digest::<Sha256>(zip_path)? != r.sha256 {
         bail!("the downloaded Node.js does not match its checksum");
     }
     let tmp = root.join(format!(".node-{}.tmp", r.version));
@@ -309,6 +278,8 @@ pub fn cleanup(root: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sha2::Digest;
+    use std::io::Write;
 
     #[test]
     fn picks_release_for_requested_major() {

@@ -13,3 +13,6 @@ src-tauri/target-clippy
 
 # Third-party plugin packages (never commit them)
 *.streamDeckPlugin
+
+# Plugin test bench output
+/src-tauri/plugin-bench-report.json

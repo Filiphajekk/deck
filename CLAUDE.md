@@ -11,6 +11,7 @@ Rust is installed via rustup in `%USERPROFILE%\.cargo\bin` (add to PATH in Git B
 - Dev run: `npm run tauri dev`
 - Release build + NSIS installer: `npm run tauri build`; `npm run installer` also copies it to `Deckless-Setup.exe` in the root (git-ignored; downloads come from GitHub Releases now)
 - Publish a version: `npm run release -- <x.y.z>` (`--dry-run` first). See "Versions and releases".
+- Plugin test bench (before changing the store catalog; downloads every plugin): `cd src-tauri && cargo run --release --example plugin_bench -- catalog` (or `<candidates.json>`, `--only id,id`). Writes `plugin-bench-report.json`. A plugin goes into the store only when it passes.
 - Rust tests: `cd src-tauri && cargo test`
 - Rust lint: `cd src-tauri && cargo clippy --all-targets -- -D warnings`
 - Frontend: `npm test` (Vitest), `npm run typecheck`, `npm run lint`, `npm run format:check`

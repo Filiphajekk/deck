@@ -60,7 +60,7 @@ Deckless updates itself. When a new version is out, the editor shows a bar with 
 
 ### Plugin store
 
-The **Plugins → Store** tab has 39 hand-picked open-source plugins that work on Windows: Microsoft Teams, Google Meet, Spotify, Home Assistant, OBS, HWiNFO, Bitwarden, Docker, VS Code, JetBrains IDEs, SimHub and more. Pick a category or search, then click **Install**. The plugin is downloaded straight from its author's GitHub releases (the newest one, or a verified version if GitHub is unreachable). Each plugin has its own licence.
+The **Plugins → Store** tab has 69 hand-picked plugins that work on Windows: Discord (via Lazy Deck), Microsoft Teams, TeamSpeak, Spotify, YouTube Music, Claude, Steam, iRacing, Microsoft Flight Simulator, Helldivers 2, OBS, Twitch, Home Assistant, HWiNFO, Bitwarden, Docker, VS Code and more. Every one of them was installed, started, pressed and its settings page opened by an automated test bench (`examples/plugin_bench.rs`) before it was added. Pick a category or search, then click **Install**. The plugin is downloaded straight from its author's GitHub releases (the newest one, or a verified version if GitHub is unreachable). Each plugin has its own licence.
 
 The catalog is `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` checks every entry (release file present, readable manifest with Windows code).
 
@@ -73,7 +73,7 @@ The catalog is `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` ch
    - on the **Plugins** tab, use *Install plugin from file*.
 3. The plugin's actions appear in the editor under **Plugins**. Their settings (Property Inspector) show up on the right when you click the button.
 
-Many plugins are written in Node.js. You do not need to install it: the first time such a plugin is installed, Deckless downloads the Node.js version the plugin asks for from nodejs.org (about 30–40 MB, checked against a pinned SHA-256) into `%APPDATA%\Deckless\runtimes` and starts the plugin. The Plugins tab shows the progress.
+Many plugins are written in Node.js. You do not need to install it: the first time such a plugin is installed, Deckless downloads the Node.js version the plugin asks for from nodejs.org (about 30–40 MB, checked against a pinned SHA-256) into `%APPDATA%\Deckless\runtimes` and starts the plugin. The Plugins tab shows the progress. Plugins written in C# that need .NET work the same way: if Windows does not have the .NET version they need, Deckless downloads it from Microsoft (about 35–75 MB, checked against a pinned SHA-512).
 
 Actions for regular keys are supported. Actions made only for dials (Stream Deck +) are marked as unsupported.
 

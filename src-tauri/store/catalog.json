@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checked": "2026-11-24",
+  "checked": "2026-11-28",
   "plugins": [
     {
       "id": "teams",
@@ -638,7 +638,7 @@
       "repo": "saeedkolivand/claude-usage-streamdeck-plugin",
       "url": "https://github.com/saeedkolivand/claude-usage-streamdeck-plugin/releases/download/v1.15.1/com.saeedkolivand.claude-usage.streamDeckPlugin",
       "version": "v1.15.1",
-      "category": "developer",
+      "category": "ai",
       "license": "MIT",
       "runtime": "node",
       "description": {
@@ -680,6 +680,10 @@
       "description": {
         "cs": "Ovládání lodi ve hře Star Citizen pomocí jejích klávesových zkratek.",
         "en": "Control your ship in Star Citizen through its key bindings."
+      },
+      "requires": {
+        "cs": "Při první instalaci si Deckless sám stáhne .NET (asi 70 MB).",
+        "en": "On the first install Deckless downloads .NET by itself (about 70 MB)."
       }
     },
     {
@@ -700,6 +704,586 @@
       "requires": {
         "cs": "Potřebuje DIM v prohlížeči.",
         "en": "Needs DIM in the browser."
+      }
+    },
+    {
+      "id": "lazydeck",
+      "uuid": "com.lazydeck.plugin",
+      "name": "Lazy Deck",
+      "author": "web-workers-com",
+      "repo": "web-workers-com/lazy-deck",
+      "url": "https://github.com/web-workers-com/lazy-deck/releases/download/v0.7.0/lazy-deck-0.7.0.streamDeckPlugin",
+      "version": "v0.7.0",
+      "category": "communication",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Přes 120 hotových tlačítek: Discord (ztlumit mikrofon, ohlušit, otevřít), Steam, hudba, hlasitost aplikací, mikrofon, časovače, počasí, okna a další. Bez nastavování.",
+        "en": "Over 120 ready-made keys: Discord (mute mic, deafen, open), Steam, music, per-app volume, microphone, timers, weather, windows and more. No setup."
+      },
+      "requires": {
+        "cs": "Tlačítka pro Discord ztlumí jen Discord a fungují, když jsi v hlasovém kanálu.",
+        "en": "The Discord keys mute only Discord and work while you are in a voice channel."
+      }
+    },
+    {
+      "id": "teamspeak5",
+      "uuid": "de.leonmarcel.teamspeak5",
+      "name": "TeamSpeak 5",
+      "author": "LeonMarcel-HD",
+      "repo": "LeonMarcel-HD/StreamDeck-TeamSpeak5",
+      "url": "https://github.com/LeonMarcel-HD/StreamDeck-TeamSpeak5/releases/download/v2.0.0.1/de.leonmarcel.teamspeak5.streamDeckPlugin",
+      "version": "v2.0.0.1",
+      "category": "communication",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Mikrofon, zvuk, přezdívka, kanály a další ovládání TeamSpeaku 5 a 6.",
+        "en": "Microphone, sound, nickname, channels and more for TeamSpeak 5 and 6."
+      },
+      "requires": {
+        "cs": "Potřebuje TeamSpeak 5/6 se zapnutými Remote Apps (Nastavení → Remote Apps).",
+        "en": "Needs TeamSpeak 5/6 with Remote Apps enabled (Settings → Remote Apps)."
+      }
+    },
+    {
+      "id": "discordmessage",
+      "uuid": "net.logicallysound.discordmessage",
+      "name": "Discord Message",
+      "author": "logicallysound",
+      "repo": "logicallysound/streamdeck-discord-message",
+      "url": "https://github.com/logicallysound/streamdeck-discord-message/releases/download/v1%2C1%2C1/net.logicallysound.discordmessage.streamDeckPlugin",
+      "version": "v1,1,1",
+      "category": "communication",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Jedním stiskem pošle zprávu do kanálu na Discordu.",
+        "en": "Sends a message to a Discord channel with one press."
+      },
+      "requires": {
+        "cs": "Potřebuje webhook kanálu (Discord → Upravit kanál → Integrace → Webhooky), adresu vložíš do nastavení tlačítka.",
+        "en": "Needs a channel webhook (Discord → Edit channel → Integrations → Webhooks); paste its URL into the key settings."
+      }
+    },
+    {
+      "id": "ailimits",
+      "uuid": "com.len.limits",
+      "name": "AI Usage Limits",
+      "author": "lenadweb",
+      "repo": "lenadweb/stream-deck-ai-limits",
+      "url": "https://github.com/lenadweb/stream-deck-ai-limits/releases/download/v0.1.31.0/com.len.limits.streamDeckPlugin",
+      "version": "v0.1.31.0",
+      "category": "ai",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Zbývající limity a čas do obnovení pro Claude, Codex a další AI nástroje přímo na tlačítku.",
+        "en": "Remaining limits and time to reset for Claude, Codex and other AI tools right on a key."
+      },
+      "requires": {
+        "cs": "Používá přihlášení z nainstalovaného Claude Code nebo Codex CLI.",
+        "en": "Uses the sign-in of your installed Claude Code or Codex CLI."
+      }
+    },
+    {
+      "id": "claudesessions",
+      "uuid": "io.sessioncontrol.claudecode",
+      "name": "Session Control for Claude Code",
+      "author": "TobiasLillig",
+      "repo": "TobiasLillig/session-control-claude-code",
+      "url": "https://github.com/TobiasLillig/session-control-claude-code/releases/download/v1.0.0/io.sessioncontrol.claudecode.streamDeckPlugin",
+      "version": "v1.0.0",
+      "category": "ai",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Každá relace Claude Code na vlastním tlačítku. Když Claude čeká na schválení nebo má otázku, tlačítko bliká a stiskem otevřeš přesně ten chat.",
+        "en": "Every Claude Code session on its own key. When Claude needs an approval or has a question, the key blinks and a press opens exactly that chat."
+      },
+      "requires": {
+        "cs": "Potřebuje desktopovou aplikaci Claude s Claude Code.",
+        "en": "Needs the Claude desktop app with Claude Code."
+      }
+    },
+    {
+      "id": "ytmd",
+      "uuid": "fun.shiro.ytmd",
+      "name": "YouTube Music Desktop",
+      "author": "XeroxDev",
+      "repo": "XeroxDev/YTMD-StreamDeck",
+      "url": "https://github.com/XeroxDev/YTMD-StreamDeck/releases/download/v2.3.0/fun.shiro.ytmd.streamDeckPlugin",
+      "version": "v2.3.0",
+      "category": "music",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Přehrávání, hlasitost, like a informace o skladbě pro YouTube Music Desktop App.",
+        "en": "Playback, volume, like and track info for the YouTube Music Desktop App."
+      },
+      "requires": {
+        "cs": "Potřebuje YouTube Music Desktop App se zapnutým Companion Serverem.",
+        "en": "Needs the YouTube Music Desktop App with its Companion Server enabled."
+      }
+    },
+    {
+      "id": "lastfm",
+      "uuid": "com.verringer.lastfm",
+      "name": "Last.fm",
+      "author": "Verringer",
+      "repo": "Verringer/streamdeck-lastfm",
+      "url": "https://github.com/Verringer/streamdeck-lastfm/releases/download/v1.0.2/com.verringer.lastfm.streamDeckPlugin",
+      "version": "v1.0.2",
+      "category": "music",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Co právě hraje, obal alba a statistiky z tvého účtu Last.fm.",
+        "en": "Now playing, cover art and stats from your Last.fm account."
+      },
+      "requires": {
+        "cs": "Potřebuje bezplatný API klíč Last.fm.",
+        "en": "Needs a free Last.fm API key."
+      }
+    },
+    {
+      "id": "voicemeeter",
+      "uuid": "jp.hrko.streamdeck.voicemeeter.rust",
+      "name": "Voicemeeter",
+      "author": "hrko",
+      "repo": "hrko/streamdeck-voicemeeter",
+      "url": "https://github.com/hrko/streamdeck-voicemeeter/releases/download/rust-v0.1.5/jp.hrko.streamdeck.voicemeeter.rust.streamDeckPlugin",
+      "version": "rust-v0.1.5",
+      "category": "audio",
+      "license": "custom",
+      "runtime": "exe",
+      "description": {
+        "cs": "Ztlumení, hlasitost a přepínání vstupů a výstupů ve Voicemeeteru.",
+        "en": "Mute, gain and routing of Voicemeeter inputs and outputs."
+      },
+      "requires": {
+        "cs": "Potřebuje Voicemeeter (Standard, Banana nebo Potato).",
+        "en": "Needs Voicemeeter (Standard, Banana or Potato)."
+      }
+    },
+    {
+      "id": "twitchviewer",
+      "uuid": "xyz.enfalion.twitchviewer",
+      "name": "Twitch Viewer",
+      "author": "Enfalion",
+      "repo": "Enfalion/Twitch-Viewer-Plugin",
+      "url": "https://github.com/Enfalion/Twitch-Viewer-Plugin/releases/download/v1.3.4/xyz.enfalion.twitchviewer.streamDeckPlugin",
+      "version": "v1.3.4",
+      "category": "streaming",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Počet diváků, stav streamu a další údaje kanálů na Twitchi.",
+        "en": "Viewer count, live status and more for Twitch channels."
+      },
+      "requires": {
+        "cs": "Přihlášení k Twitchi kódem v prohlížeči (bez vývojářského účtu).",
+        "en": "Sign in to Twitch with a code in the browser (no developer account)."
+      }
+    },
+    {
+      "id": "fadester",
+      "uuid": "io.github.jbrick2070.fadester-for-obs",
+      "name": "Fadester for OBS",
+      "author": "jbrick2070",
+      "repo": "jbrick2070/streamdeck-fadester",
+      "url": "https://github.com/jbrick2070/streamdeck-fadester/releases/download/v1.5.2/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin",
+      "version": "v1.5.2",
+      "category": "streaming",
+      "license": "GPL-2.0",
+      "runtime": "node",
+      "description": {
+        "cs": "Scény, přechody, zdroje, filtry a zvuk v OBS Studiu.",
+        "en": "Scenes, transitions, sources, filters and audio in OBS Studio."
+      },
+      "requires": {
+        "cs": "Potřebuje OBS Studio se zapnutým WebSocket serverem (Nástroje → Nastavení WebSocket serveru).",
+        "en": "Needs OBS Studio with its WebSocket server on (Tools → WebSocket Server Settings)."
+      }
+    },
+    {
+      "id": "firebot",
+      "uuid": "gg.dennis.firebot",
+      "name": "Firebot",
+      "author": "dennisrijsdijk",
+      "repo": "dennisrijsdijk/firebot-streamdeck",
+      "url": "https://github.com/dennisrijsdijk/firebot-streamdeck/releases/download/v1.0.0.1/gg.dennis.firebot-v1.0.0.1-DEBUG.streamDeckPlugin",
+      "version": "v1.0.0.1",
+      "category": "streaming",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Spouštění příkazů, efektů a čítačů z Firebotu, chatbota pro Twitch.",
+        "en": "Run commands, effects and counters of Firebot, the Twitch chat bot."
+      },
+      "requires": {
+        "cs": "Potřebuje spuštěný Firebot.",
+        "en": "Needs Firebot running."
+      }
+    },
+    {
+      "id": "litra",
+      "uuid": "ca.michaelabon.logitech-litra-lights",
+      "name": "Logitech Litra",
+      "author": "michaelabon",
+      "repo": "michaelabon/streamdeck-logitech-litra-lights",
+      "url": "https://github.com/michaelabon/streamdeck-logitech-litra-lights/releases/download/v1.0.6.0/ca.michaelabon.logitech-litra-lights.streamDeckPlugin",
+      "version": "v1.0.6.0",
+      "category": "smarthome",
+      "license": "GPL-3.0",
+      "runtime": "exe",
+      "description": {
+        "cs": "Zapínání, jas a teplota světla Logitech Litra Glow a Beam.",
+        "en": "On/off, brightness and colour temperature of Logitech Litra Glow and Beam lights."
+      },
+      "requires": {
+        "cs": "Potřebuje světlo Logitech Litra připojené přes USB.",
+        "en": "Needs a Logitech Litra light connected over USB."
+      }
+    },
+    {
+      "id": "shometrics",
+      "uuid": "com.ez.sho-metrics",
+      "name": "ShoMetrics",
+      "author": "ShoMetrics",
+      "repo": "ShoMetrics/sho_metrics",
+      "url": "https://github.com/ShoMetrics/sho_metrics/releases/download/v0.4.0/ShoMetrics.streamDeckPlugin",
+      "version": "v0.4.0",
+      "category": "system",
+      "license": "GPL-3.0",
+      "runtime": "node",
+      "description": {
+        "cs": "Vytížení procesoru, paměti, disku, sítě a další údaje o počítači na tlačítkách.",
+        "en": "CPU, memory, disk, network and other PC metrics on keys."
+      }
+    },
+    {
+      "id": "nordvpn",
+      "uuid": "com.eladavron.nordvpn",
+      "name": "NordVPN",
+      "author": "eladavron",
+      "repo": "eladavron/nordvpn-streamdeck-plugin",
+      "url": "https://github.com/eladavron/nordvpn-streamdeck-plugin/releases/download/v1.0.0.0/com.eladavron.nordvpn.streamDeckPlugin",
+      "version": "v1.0.0.0",
+      "category": "system",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Připojení, odpojení a stav NordVPN.",
+        "en": "Connect, disconnect and status of NordVPN."
+      },
+      "requires": {
+        "cs": "Potřebuje aplikaci NordVPN.",
+        "en": "Needs the NordVPN app."
+      }
+    },
+    {
+      "id": "toggl",
+      "uuid": "one.blueshift.streamdeck.toggl",
+      "name": "Toggl Track",
+      "author": "blueshiftone",
+      "repo": "blueshiftone/streamdeck-toggl",
+      "url": "https://github.com/blueshiftone/streamdeck-toggl/releases/download/v1.7.3/one.blueshift.streamdeck.toggl.streamDeckPlugin",
+      "version": "v1.7.3",
+      "category": "productivity",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Spuštění a zastavení měření času v Toggl Track s ukazatelem běžícího času.",
+        "en": "Start and stop Toggl Track timers with the running time on the key."
+      },
+      "requires": {
+        "cs": "Potřebuje API token z profilu Toggl.",
+        "en": "Needs the API token from your Toggl profile."
+      }
+    },
+    {
+      "id": "clockify",
+      "uuid": "dev.duerrenberger.clockify",
+      "name": "Clockify",
+      "author": "eXpl0it3r",
+      "repo": "eXpl0it3r/streamdeck-clockify",
+      "url": "https://github.com/eXpl0it3r/streamdeck-clockify/releases/download/1.18/dev.duerrenberger.clockify.streamDeckPlugin",
+      "version": "1.18",
+      "category": "productivity",
+      "license": "MIT",
+      "runtime": "exe",
+      "description": {
+        "cs": "Spuštění a zastavení měření času v Clockify.",
+        "en": "Start and stop Clockify timers."
+      },
+      "requires": {
+        "cs": "Potřebuje API klíč z nastavení Clockify.",
+        "en": "Needs the API key from your Clockify settings."
+      }
+    },
+    {
+      "id": "ical",
+      "uuid": "com.pedrofuentes.ical",
+      "name": "iCal Calendar",
+      "author": "pedrofuentes",
+      "repo": "pedrofuentes/stream-deck-ical",
+      "url": "https://github.com/pedrofuentes/stream-deck-ical/releases/download/v2.4.5/com.pedrofuentes.ical.streamDeckPlugin",
+      "version": "v2.4.5",
+      "category": "productivity",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Další schůzka a odpočet do ní z kalendáře (Google, Outlook, iCloud přes odkaz iCal).",
+        "en": "Next meeting and a countdown from your calendar (Google, Outlook, iCloud via an iCal link)."
+      },
+      "requires": {
+        "cs": "Potřebuje odkaz iCal na tvůj kalendář.",
+        "en": "Needs the iCal link of your calendar."
+      }
+    },
+    {
+      "id": "obsideck",
+      "uuid": "dev.jduabe.obsideck",
+      "name": "Obsidian",
+      "author": "j4ckofalltrades",
+      "repo": "j4ckofalltrades/obsideck",
+      "url": "https://github.com/j4ckofalltrades/obsideck/releases/download/v1.1.4/dev.jduabe.obsideck.streamDeckPlugin",
+      "version": "v1.1.4",
+      "category": "productivity",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Spouštění příkazů a otevírání poznámek v Obsidianu.",
+        "en": "Run commands and open notes in Obsidian."
+      },
+      "requires": {
+        "cs": "Potřebuje Obsidian s pluginem Local REST API a jeho klíč.",
+        "en": "Needs Obsidian with the Local REST API plugin and its key."
+      }
+    },
+    {
+      "id": "counters",
+      "uuid": "com.github.eliankars.multiple-counters",
+      "name": "Multiple Counters",
+      "author": "ElianKars",
+      "repo": "ElianKars/StreamDeck-Multiple-Counters",
+      "url": "https://github.com/ElianKars/StreamDeck-Multiple-Counters/releases/download/v1.2.2/com.github.eliankars.multiple-counters.streamDeckPlugin",
+      "version": "v1.2.2",
+      "category": "productivity",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Několik čítačů, které jedním tlačítkem vynuluješ najednou.",
+        "en": "Several counters that you reset all at once with one key."
+      }
+    },
+    {
+      "id": "datetime",
+      "uuid": "com.tbye.datetime",
+      "name": "DateTime Segments",
+      "author": "tbye",
+      "repo": "tbye/tbye-sdp-datetime",
+      "url": "https://github.com/tbye/tbye-sdp-datetime/releases/download/1.1.0.1/com.tbye.datetime.streamDeckPlugin",
+      "version": "1.1.0.1",
+      "category": "productivity",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Datum, čas, den v týdnu nebo číslo týdne ve formátu, který si zvolíš.",
+        "en": "Date, time, weekday or week number in the format you choose."
+      }
+    },
+    {
+      "id": "webrequests",
+      "uuid": "gg.datagram.web-requests",
+      "name": "Web Requests",
+      "author": "data-enabler",
+      "repo": "data-enabler/streamdeck-web-requests",
+      "url": "https://github.com/data-enabler/streamdeck-web-requests/releases/download/v0.1.1/gg.datagram.web-requests.streamDeckPlugin",
+      "version": "v0.1.1",
+      "category": "developer",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Odeslání HTTP požadavku nebo zprávy přes WebSocket jedním stiskem.",
+        "en": "Send an HTTP request or a WebSocket message with one press."
+      }
+    },
+    {
+      "id": "prvitals",
+      "uuid": "com.nocture.prvitals",
+      "name": "GitHub PR Vitals",
+      "author": "Nocture",
+      "repo": "Nocture/github-pr-vitals-streamdeck",
+      "url": "https://github.com/Nocture/github-pr-vitals-streamdeck/releases/download/v1.0.0/com.nocture.prvitals.streamDeckPlugin",
+      "version": "v1.0.0",
+      "category": "developer",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Tvoje otevřené pull requesty na GitHubu: stav kontrol, review a připravenost k nasazení.",
+        "en": "Your open GitHub pull requests: checks, reviews and readiness to deploy."
+      },
+      "requires": {
+        "cs": "Potřebuje GitHub token (tlačítko tě na jeho vytvoření nasměruje).",
+        "en": "Needs a GitHub token (the key points you to where to create it)."
+      }
+    },
+    {
+      "id": "wakatime",
+      "uuid": "com.morphclue.wakatime",
+      "name": "WakaTime",
+      "author": "Morphclue",
+      "repo": "Morphclue/streamdeck-wakatime",
+      "url": "https://github.com/Morphclue/streamdeck-wakatime/releases/download/v1.1.1/com.morphclue.wakatime.streamDeckPlugin",
+      "version": "v1.1.1",
+      "category": "developer",
+      "license": "MIT",
+      "runtime": "html",
+      "description": {
+        "cs": "Dnešní čas strávený programováním podle WakaTime.",
+        "en": "Today's coding time from WakaTime."
+      },
+      "requires": {
+        "cs": "Potřebuje účet WakaTime a OAuth token s oprávněním read_heartbeats.",
+        "en": "Needs a WakaTime account and an OAuth token with the read_heartbeats scope."
+      }
+    },
+    {
+      "id": "commandsender",
+      "uuid": "zayik.commandsender",
+      "name": "Command Sender",
+      "author": "Zayik",
+      "repo": "Zayik/CommandSender",
+      "url": "https://github.com/Zayik/CommandSender/releases/download/v1.5/zayik.commandsender.streamDeckPlugin",
+      "version": "v1.5",
+      "category": "developer",
+      "license": "MIT",
+      "runtime": "exe",
+      "description": {
+        "cs": "Pošle zprávu přes TCP nebo UDP na libovolné zařízení v síti.",
+        "en": "Sends a TCP or UDP message to any device on the network."
+      },
+      "requires": {
+        "cs": "Při první instalaci si Deckless sám stáhne .NET (asi 70 MB).",
+        "en": "On the first install Deckless downloads .NET by itself (about 70 MB)."
+      }
+    },
+    {
+      "id": "steamachievements",
+      "uuid": "com.maxik.steam-achievements",
+      "name": "Steam Achievements",
+      "author": "SantosMaxime",
+      "repo": "SantosMaxime/Streamdeck-Steam-Achievements",
+      "url": "https://github.com/SantosMaxime/Streamdeck-Steam-Achievements/releases/download/v0.3.0/com.maxik.steam-achievements.streamDeckPlugin",
+      "version": "v0.3.0",
+      "category": "games",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Achievementy hry, kterou právě hraješ na Steamu, živě na tlačítkách.",
+        "en": "Achievements of the game you are playing on Steam, live on keys."
+      },
+      "requires": {
+        "cs": "Potřebuje bezplatný Steam Web API klíč a tvoje Steam ID.",
+        "en": "Needs a free Steam Web API key and your Steam ID."
+      }
+    },
+    {
+      "id": "helldivers2",
+      "uuid": "at.terrorwolf.helldivers2",
+      "name": "Helldivers 2 Stratagems",
+      "author": "Terrorwolf01",
+      "repo": "Terrorwolf01/opendeck-helldivers2",
+      "url": "https://github.com/Terrorwolf01/opendeck-helldivers2/releases/download/v3.1.1/at.terrorwolf.helldivers2.sdPlugin.streamDeckPlugin",
+      "version": "v3.1.1",
+      "category": "games",
+      "license": "MIT",
+      "runtime": "exe",
+      "description": {
+        "cs": "Stratagémy pro Helldivers 2: stiskem tlačítka se zadá kombinace ve hře.",
+        "en": "Stratagems for Helldivers 2: a key press enters the combo in the game."
+      },
+      "requires": {
+        "cs": "Klávesy v nastavení pluginu musí odpovídat ovládání ve hře.",
+        "en": "The keys in the plugin settings must match your in-game bindings."
+      }
+    },
+    {
+      "id": "iracedeck",
+      "uuid": "com.iracedeck.sd.core",
+      "name": "iRaceDeck",
+      "author": "iracedeck",
+      "repo": "iracedeck/iracedeck",
+      "url": "https://github.com/iracedeck/iracedeck/releases/download/v3.10.0-dev.0/com.iracedeck.sd.core.streamDeckPlugin",
+      "version": "v3.10.0-dev.0",
+      "category": "games",
+      "license": "custom",
+      "runtime": "node",
+      "description": {
+        "cs": "Ovládání iRacingu: pit stop, kamery, chat, telemetrie a desítky dalších akcí.",
+        "en": "iRacing controls: pit stops, cameras, chat, telemetry and dozens more."
+      },
+      "requires": {
+        "cs": "Potřebuje iRacing. Licence jen pro nekomerční použití.",
+        "en": "Needs iRacing. Licence for non-commercial use only."
+      }
+    },
+    {
+      "id": "flighttracker",
+      "uuid": "tech.flighttracker.streamdeck",
+      "name": "Flight Tracker",
+      "author": "nguyenquyhy",
+      "repo": "nguyenquyhy/Flight-Tracker-StreamDeck",
+      "url": "https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck/releases/download/v0.54/tech.flighttracker.streamdeck.streamDeckPlugin",
+      "version": "v0.54",
+      "category": "games",
+      "license": "GPL-3.0",
+      "runtime": "exe",
+      "description": {
+        "cs": "Přístroje a ovládání letadla v Microsoft Flight Simulatoru (autopilot, světla, podvozek…).",
+        "en": "Instruments and controls in Microsoft Flight Simulator (autopilot, lights, gear…)."
+      },
+      "requires": {
+        "cs": "Potřebuje Microsoft Flight Simulator.",
+        "en": "Needs Microsoft Flight Simulator."
+      }
+    },
+    {
+      "id": "steambp",
+      "uuid": "com.jase.steambp",
+      "name": "Steam Big Picture",
+      "author": "sirjmann92",
+      "repo": "sirjmann92/streamdeck-bp-plugin",
+      "url": "https://github.com/sirjmann92/streamdeck-bp-plugin/releases/download/v1.0.2/com.jase.steambp.sdPlugin.streamDeckPlugin",
+      "version": "v1.0.2",
+      "category": "games",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Přepínání Steamu do režimu Big Picture a zpět.",
+        "en": "Switches Steam into Big Picture mode and back."
+      },
+      "requires": {
+        "cs": "Potřebuje Steam.",
+        "en": "Needs Steam."
+      }
+    },
+    {
+      "id": "steamprice",
+      "uuid": "dev.theca11.steam-price-tracker",
+      "name": "Steam Price Tracker",
+      "author": "theca11",
+      "repo": "theca11/steam-price-tracker",
+      "url": "https://github.com/theca11/steam-price-tracker/releases/download/v1.2.0/Steam-Price-Tracker-Plugin-v1.2.0.streamDeckPlugin",
+      "version": "v1.2.0",
+      "category": "games",
+      "license": "MIT",
+      "runtime": "node",
+      "description": {
+        "cs": "Aktuální cena a sleva hry na Steamu.",
+        "en": "Current price and discount of a game on Steam."
       }
     }
   ]

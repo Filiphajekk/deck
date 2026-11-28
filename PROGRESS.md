@@ -70,6 +70,14 @@ See the list at the end of the session report; highlights of what is *not* done:
 - ✅ Vitest (incl. release script helpers), typecheck, lint, cargo test, clippy, fmt, prettier.
 - Not yet tested: a real update from one release to the next. The running app on this PC is 0.1.0 without an updater, so 1.0.0 has to be installed once by hand; the first in-app update is 1.0.0 → the next version.
 
+## More plugins, all tested (2026-11-28)
+- Plugin test bench (`examples/plugin_bench.rs`), store grown from 39 to 69 plugins (new AI category), .NET runtimes for C# plugins, host reports Stream Deck 7.1 with secrets/resources/message ids, setImage file paths, localized action names.
+- Bench results before the changes: 31 of 39 store plugins passed; failures were the bench's own file server (HTML plugins), Star Citizen (.NET 8 missing) and Destiny Item Manager inspectors (same server). Spotify passed, but its key images were broken (fixed). 53 new candidates: 47 passed; left out the failing ones and those without a licence.
+- Discord: Lazy Deck's mute/deafen keys were pressed with Discord running; they report "no microphone" unless Discord is in a voice channel (by design: they mute only Discord). The system Microphone key of Lazy Deck toggled the real microphone and back.
+- ✅ Final bench over the new store (fresh Node.js/.NET downloads): 69 of 69 pass; 3 log warnings only because HWiNFO, LibreHardwareMonitor and the DIM web app are not running here.
+- Spotify setup: the setup web page (127.0.0.1:6545) starts in Deckless; signing in needs the user's Spotify Premium account and was not done here.
+- Side effect of an early bench run: German-named Lazy Deck actions ("Steam starten", "Discord öffnen", …) were pressed and opened apps on the PC; the risky-action list now covers app launching in several languages.
+
 ## Open points
 - Run `Deckless_0.1.0_x64-setup.exe`, check it installs and starts (tray icon), and that double-clicking a `.streamDeckPlugin` installs the plugin.
 - SmartScreen warns on the first install of the unsigned `Deckless-Setup.exe` (in-app updates are not affected: files the app downloads have no Mark of the Web). Options checked 2026-11-28: SignPath Foundation (free; needs an OSI licence, CI builds and an approved application; publisher "SignPath Foundation"), an OV certificate (~300–500 USD/year, publisher = the user, reputation still builds over weeks), Azure Artifact Signing (not for individuals outside US/Canada). The user decided to leave it for now.

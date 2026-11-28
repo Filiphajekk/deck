@@ -22,6 +22,8 @@ ws.onmessage = (ev) => {
     case "willAppear":
       counts.set(context, payload?.settings?.count ?? 0);
       show(context);
+      // A path relative to the plugin folder, as the official SDK allows.
+      send({ event: "setImage", context, payload: { image: "icon", target: 0 } });
       break;
     case "keyDown": {
       const next = (payload?.settings?.count ?? counts.get(context) ?? 0) + 1;

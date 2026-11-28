@@ -17,6 +17,7 @@ import {
   RadioTower,
   RotateCw,
   SlidersHorizontal,
+  Sparkles,
   Timer,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -50,6 +51,7 @@ export const STORE_CATEGORIES: { id: string; icon: ReactNode }[] = [
   { id: "productivity", icon: <Timer size={15} /> },
   { id: "info", icon: <Globe size={15} /> },
   { id: "developer", icon: <Code size={15} /> },
+  { id: "ai", icon: <Sparkles size={15} /> },
   { id: "games", icon: <Gamepad2 size={15} /> },
 ];
 

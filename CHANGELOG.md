@@ -9,6 +9,24 @@ What changes between Deckless versions. Every version is in GitHub [Releases](ht
 
 ## Unreleased
 
+### Česky
+
+- Obchod s pluginy má 69 pluginů místo 39. Nově třeba Discord (ztlumení mikrofonu a ohlušení přes Lazy Deck), TeamSpeak 5, Claude Code, YouTube Music, Last.fm, Voicemeeter, Twitch, Toggl, Clockify, Obsidian a hry: Steam, Helldivers 2, iRacing, Microsoft Flight Simulator. Pro Claude je nová kategorie AI.
+- Každý plugin v obchodě byl před zařazením automaticky otestovaný: instalace, spuštění, tlačítka i jejich nastavení.
+- Pluginy napsané v C# fungují bez instalace .NET. Když ho Windows nemají, Deckless si ho sám stáhne a ověří, stejně jako Node.js.
+- Opraveno: tlačítka některých pluginů (např. Spotify) ukazovala rozbité ikony.
+- Opraveno: novější pluginy odmítaly některé funkce (např. přihlašovací údaje), protože se jim Deckless hlásil jako starý Stream Deck.
+- Názvy akcí pluginů jsou česky nebo anglicky, pokud je plugin nabízí (dřív třeba německy).
+
+### English
+
+- The plugin store has 69 plugins instead of 39. New ones include Discord (mute and deafen via Lazy Deck), TeamSpeak 5, Claude Code, YouTube Music, Last.fm, Voicemeeter, Twitch, Toggl, Clockify, Obsidian and games: Steam, Helldivers 2, iRacing, Microsoft Flight Simulator. There is a new AI category for Claude.
+- Every plugin in the store was tested automatically before it was added: install, start, keys and their settings.
+- Plugins written in C# work without installing .NET. When Windows does not have it, Deckless downloads and verifies it by itself, like Node.js.
+- Fixed: keys of some plugins (e.g. Spotify) showed broken icons.
+- Fixed: newer plugins refused some features (e.g. sign-in data) because Deckless reported itself as an old Stream Deck.
+- Plugin action names are shown in Czech or English when the plugin has them (before, e.g. in German).
+
 ## 1.0.0 – 2026-11-28
 
 ### Česky

@@ -86,17 +86,22 @@ function scheduleReload() {
 
 // Download progress of the Node.js runtime that plugins are waiting for (one at a time
 // in practice). Kept outside React so every view shows the same number.
-let runtimePercent: number | null = null;
-const percentSubscribers = new Set<(p: number | null) => void>();
+interface RuntimeProgress {
+  /** "Node.js" or ".NET". */
+  name: string;
+  percent: number;
+}
+let runtimePercent: RuntimeProgress | null = null;
+const percentSubscribers = new Set<(p: RuntimeProgress | null) => void>();
 let listeningRuntime = false;
 
-function useRuntimePercent(): number | null {
+function useRuntimePercent(): RuntimeProgress | null {
   const [percent, setPercent] = useState(runtimePercent);
   useEffect(() => {
     if (!listeningRuntime) {
       listeningRuntime = true;
-      void listen<{ percent: number }>("plugins:runtime", (e) => {
-        runtimePercent = e.payload.percent;
+      void listen<RuntimeProgress>("plugins:runtime", (e) => {
+        runtimePercent = e.payload;
         percentSubscribers.forEach((f) => f(runtimePercent));
       });
     }
@@ -244,13 +249,13 @@ export function PluginInspector({ button }: { button: Button; profile: Profile }
 /** Progress of the automatic Node.js download, or why it failed. */
 function RuntimeNote({ status }: { status: PluginStatus }) {
   const t = useT();
-  const percent = useRuntimePercent();
+  const progress = useRuntimePercent();
   if (status.kind === "preparingRuntime") {
     return (
       <p className="mt-1 flex items-center gap-1.5 text-xs text-sky-300">
         <LoaderCircle size={12} className="animate-spin" />
-        {t("plugins.preparingRuntime")}
-        {percent !== null && percent < 100 ? ` ${percent} %` : ""}
+        {t("plugins.preparingRuntime", { name: progress?.name ?? "" })}
+        {progress && progress.percent < 100 ? ` ${progress.percent} %` : ""}
       </p>
     );
   }

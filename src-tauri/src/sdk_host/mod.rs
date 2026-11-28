@@ -2,6 +2,7 @@
 //! visibility of button instances, events in both directions, settings and the
 //! Property Inspector. Implemented from the public SDK documentation.
 
+pub mod dotnet_runtime;
 pub mod install;
 pub mod manifest;
 pub mod messages;
@@ -40,10 +41,16 @@ pub enum PluginStatus {
     Error(String),
     /// No Windows code / unsupported runtime.
     Incompatible(String),
-    /// Waiting for its private Node.js runtime to be downloaded.
+    /// Waiting for its private runtime (Node.js or .NET) to be downloaded.
     PreparingRuntime,
-    /// The Node.js runtime could not be downloaded (offline, ...); retried on restart.
+    /// The runtime could not be downloaded (offline, ...); retried on restart.
     RuntimeFailed(String),
+}
+
+/// A runtime a plugin has to wait for.
+enum Needed {
+    Node(u32),
+    Dotnet(dotnet_runtime::Needs),
 }
 
 struct PluginEntry {
@@ -84,6 +91,8 @@ struct Inner {
     device: (u8, u8),
     /// Running processes watched for ApplicationsToMonitor (lower-case exe).
     running_apps: HashSet<String>,
+    /// setResources of action instances (SDK 7.1), by context. Kept for this run only.
+    resources: HashMap<String, Value>,
 }
 
 pub struct Host {
@@ -258,6 +267,7 @@ impl Host {
         std::fs::create_dir_all(plugins_dir)?;
         let runtimes_dir = plugins_dir.parent().unwrap_or(plugins_dir).join("runtimes");
         node_runtime::cleanup(&runtimes_dir);
+        dotnet_runtime::cleanup(&runtimes_dir);
         let listener =
             tauri::async_runtime::block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
         let port = listener.local_addr()?.port();
@@ -322,7 +332,8 @@ impl Host {
         }
     }
 
-    fn register_entry(&self, manifest: Manifest, dir: PathBuf) {
+    fn register_entry(&self, mut manifest: Manifest, dir: PathBuf) {
+        manifest.localize(&dir, lang());
         let status = match manifest.runtime() {
             None => PluginStatus::Incompatible("no Windows code".into()),
             Some(_) => PluginStatus::Stopped,
@@ -368,6 +379,19 @@ impl Host {
         self.inner.lock().connections.contains_key(uuid)
     }
 
+    /// A Property Inspector for this button is open and connected.
+    pub fn pi_connected(&self, context: &str) -> bool {
+        self.inner
+            .lock()
+            .pis
+            .values()
+            .any(|p| p.context == context && p.tx.is_some())
+    }
+
+    pub fn plugins_dir(&self) -> &Path {
+        &self.plugins_dir
+    }
+
     /// Starts the plugin's code (node / exe / hidden webview).
     pub fn start_plugin(self: &Arc<Self>, uuid: &str) {
         self.start_plugin_with(uuid, None);
@@ -408,12 +432,16 @@ impl Host {
             "-info".to_string(),
             info.clone(),
         ];
-        let spawn = |program: PathBuf, prefix: Vec<String>| -> anyhow::Result<Child> {
+        let spawn = |program: PathBuf,
+                     prefix: Vec<String>,
+                     env: Vec<(&str, std::ffi::OsString)>|
+         -> anyhow::Result<Child> {
             use std::os::windows::process::CommandExt;
             let log = open_plugin_log(&self.logs_dir, uuid)?;
             let mut cmd = Command::new(program);
             cmd.args(prefix)
                 .args(&args)
+                .envs(env)
                 .current_dir(&dir)
                 .stdin(Stdio::null())
                 .stdout(log.try_clone()?)
@@ -424,14 +452,34 @@ impl Host {
         let result = match &runtime {
             Runtime::Node { script } => {
                 match node.or_else(|| node_runtime::locate(&self.runtimes_dir, node_major)) {
-                    Some(node) => spawn(node, vec![dir.join(script).to_string_lossy().to_string()]),
+                    Some(node) => spawn(
+                        node,
+                        vec![dir.join(script).to_string_lossy().to_string()],
+                        vec![],
+                    ),
                     None => {
-                        self.prepare_runtime(uuid, node_major, generation);
+                        self.prepare_runtime(uuid, Needed::Node(node_major), generation);
                         return;
                     }
                 }
             }
-            Runtime::Exe { exe } => spawn(dir.join(exe), vec![]),
+            Runtime::Exe { exe } => {
+                let exe = dir.join(exe);
+                match dotnet_runtime::plan(&self.runtimes_dir, &exe) {
+                    dotnet_runtime::Plan::AsIs => spawn(exe, vec![], vec![]),
+                    dotnet_runtime::Plan::Private { root, roll_forward } => {
+                        let mut env = vec![("DOTNET_ROOT", root.into_os_string())];
+                        if roll_forward {
+                            env.push(("DOTNET_ROLL_FORWARD", "Major".into()));
+                        }
+                        spawn(exe, vec![], env)
+                    }
+                    dotnet_runtime::Plan::Download(needs) => {
+                        self.prepare_runtime(uuid, Needed::Dotnet(needs), generation);
+                        return;
+                    }
+                }
+            }
             Runtime::Html { page } => {
                 if let Err(e) = self.open_html_plugin(uuid, page, &info, generation) {
                     self.set_status(uuid, PluginStatus::Error(format!("{e:#}")));
@@ -487,43 +535,64 @@ impl Host {
         Ok(())
     }
 
-    /// Downloads the plugin's Node.js runtime in the background and starts the plugin
-    /// when it is ready. Nothing waits for the network meanwhile.
-    fn prepare_runtime(self: &Arc<Self>, uuid: &str, major: u32, generation: u64) {
+    /// Downloads the runtime the plugin needs (Node.js or .NET) in the background and
+    /// starts the plugin when it is ready. Nothing waits for the network meanwhile.
+    fn prepare_runtime(self: &Arc<Self>, uuid: &str, needed: Needed, generation: u64) {
         self.set_status(uuid, PluginStatus::PreparingRuntime);
         let host = self.clone();
         let uuid = uuid.to_string();
-        node_runtime::ensure(
-            &self.runtimes_dir,
-            major,
-            self.runtime_progress(),
-            Box::new(move |result| {
-                let current = host.inner.lock().plugins.get(&uuid).is_some_and(|p| {
-                    p.generation == generation && p.status == PluginStatus::PreparingRuntime
-                });
-                if !current {
-                    return; // stopped, restarted or uninstalled meanwhile
-                }
-                match result {
-                    Ok(_) => host.start_plugin(&uuid),
-                    // Offline or blocked: a Node.js the user has is better than nothing.
-                    Err(e) => match node_runtime::system_node() {
-                        Some((exe, m)) => {
-                            tracing::warn!(plugin = %uuid, "using Node.js {m} from PATH: {e}");
-                            host.start_plugin_with(&uuid, Some(exe.clone()));
+        let still_waiting = move |host: &Host, uuid: &str| {
+            host.inner.lock().plugins.get(uuid).is_some_and(|p| {
+                p.generation == generation && p.status == PluginStatus::PreparingRuntime
+            })
+        };
+        match needed {
+            Needed::Node(major) => {
+                let progress = self.runtime_progress("Node.js");
+                node_runtime::ensure(
+                    &self.runtimes_dir,
+                    major,
+                    Arc::new(move |_, done, total| progress(done, total)),
+                    Box::new(move |result| {
+                        if !still_waiting(&host, &uuid) {
+                            return; // stopped, restarted or uninstalled meanwhile
                         }
-                        None => host.set_status(&uuid, PluginStatus::RuntimeFailed(e)),
-                    },
-                }
-            }),
-        );
+                        match result {
+                            Ok(_) => host.start_plugin(&uuid),
+                            // Offline or blocked: a Node.js the user has beats nothing.
+                            Err(e) => match node_runtime::system_node() {
+                                Some((exe, m)) => {
+                                    tracing::warn!(plugin = %uuid, "using Node.js {m} from PATH: {e}");
+                                    host.start_plugin_with(&uuid, Some(exe.clone()));
+                                }
+                                None => host.set_status(&uuid, PluginStatus::RuntimeFailed(e)),
+                            },
+                        }
+                    }),
+                );
+            }
+            Needed::Dotnet(needs) => dotnet_runtime::ensure(
+                &self.runtimes_dir,
+                needs,
+                self.runtime_progress(".NET"),
+                Box::new(move |result| {
+                    if !still_waiting(&host, &uuid) {
+                        return;
+                    }
+                    match result {
+                        Ok(()) => host.start_plugin(&uuid),
+                        Err(e) => host.set_status(&uuid, PluginStatus::RuntimeFailed(e)),
+                    }
+                }),
+            ),
+        }
     }
 
     /// Reports download progress to the editor, at most once per percent.
-    fn runtime_progress(&self) -> node_runtime::Progress {
+    fn runtime_progress(&self, name: &'static str) -> Arc<dyn Fn(u64, u64) + Send + Sync> {
         let app = self.app.clone();
         let last = Arc::new(std::sync::atomic::AtomicU64::new(u64::MAX));
-        Arc::new(move |release, done, total| {
+        Arc::new(move |done, total| {
             let percent = (done * 100).checked_div(total).unwrap_or(0).min(100);
             if last.swap(percent, std::sync::atomic::Ordering::Relaxed) == percent {
                 return;
@@ -532,7 +601,7 @@ impl Host {
                 use tauri::Emitter;
                 let _ = app.emit(
                     "plugins:runtime",
-                    json!({ "version": release.version, "percent": percent }),
+                    json!({ "name": name, "percent": percent }),
                 );
             }
         })
@@ -860,10 +929,10 @@ impl Host {
             bail!(match status {
                 None => "the plugin is not installed".to_string(),
                 Some(PluginStatus::PreparingRuntime) =>
-                    "the plugin is being prepared (downloading Node.js); try again in a moment"
+                    "the plugin is being prepared (downloading what it needs); try again in a moment"
                         .to_string(),
                 Some(PluginStatus::RuntimeFailed(e)) =>
-                    format!("Node.js for the plugin could not be downloaded: {e}"),
+                    format!("what the plugin needs could not be downloaded: {e}"),
                 Some(PluginStatus::Running | PluginStatus::Starting) =>
                     "the plugin is just starting; try again in a moment".to_string(),
                 Some(PluginStatus::Error(e)) => format!("the plugin stopped working: {e}"),
@@ -1167,6 +1236,25 @@ impl Host {
             .collect()
     }
 
+    /// setImage can carry a file path relative to the plugin folder (the SDK allows
+    /// `action.setImage("imgs/on")`) instead of image data. Such paths are loaded from the
+    /// plugin's files (cached), everything else is normalised as data.
+    fn plugin_image(&self, plugin: &str, image: &str) -> String {
+        let s = image.trim();
+        let looks_like_path = !s.starts_with("data:")
+            && !s.starts_with('<')
+            && s.len() < 300
+            && !s.contains("..")
+            && !s.contains(':');
+        if looks_like_path {
+            let dir = self.inner.lock().plugins.get(plugin).map(|p| p.dir.clone());
+            if let Some(url) = dir.and_then(|d| image_data_url(&d, s)) {
+                return url;
+            }
+        }
+        normalize_image(s)
+    }
+
     fn update_runtime(&self, context: &str, f: impl FnOnce(&mut Runtime2)) {
         let changed = {
             let mut inner = self.inner.lock();
@@ -1192,7 +1280,8 @@ impl Host {
                 self.update_runtime(&context, |r| r.title = title.filter(|t| !t.is_empty()));
             }
             Incoming::SetImage { context, image, .. } => {
-                self.update_runtime(&context, |r| r.image = image.map(|i| normalize_image(&i)));
+                let image = image.map(|i| self.plugin_image(plugin, &i));
+                self.update_runtime(&context, |r| r.image = image);
             }
             Incoming::SetState { context, state } => {
                 self.update_runtime(&context, |r| r.state = state)
@@ -1216,11 +1305,14 @@ impl Host {
                         tx.send(messages::instance_event("didReceiveSettings", &inst).to_string());
                 }
             }
-            Incoming::GetSettings { context } => {
+            Incoming::GetSettings { context, id } => {
                 let inst = self.instance_for(plugin, &context);
                 self.send_to(
                     plugin,
-                    &messages::instance_event("didReceiveSettings", &inst),
+                    &messages::with_id(
+                        messages::instance_event("didReceiveSettings", &inst),
+                        id.as_deref(),
+                    ),
                 );
             }
             Incoming::SetGlobalSettings { settings, .. } => {
@@ -1237,11 +1329,37 @@ impl Host {
                     let _ = tx.send(messages::global_settings(&settings).to_string());
                 }
             }
-            Incoming::GetGlobalSettings { .. } => {
+            Incoming::GetGlobalSettings { id, .. } => {
                 self.send_to(
                     plugin,
-                    &messages::global_settings(&self.settings.global(plugin)),
+                    &messages::with_id(
+                        messages::global_settings(&self.settings.global(plugin)),
+                        id.as_deref(),
+                    ),
                 );
+            }
+            Incoming::GetSecrets { .. } => self.send_to(plugin, &messages::secrets()),
+            Incoming::GetResources { context, id } => {
+                let (action, resources) = {
+                    let inner = self.inner.lock();
+                    let action = inner
+                        .visible
+                        .get(&context)
+                        .map(|(_, i)| i.action.clone())
+                        .unwrap_or_default();
+                    let resources = inner.resources.get(&context).cloned();
+                    (action, resources.unwrap_or_else(|| json!({})))
+                };
+                self.send_to(
+                    plugin,
+                    &messages::with_id(
+                        messages::resources(&action, &context, &resources),
+                        id.as_deref(),
+                    ),
+                );
+            }
+            Incoming::SetResources { context, resources } => {
+                self.inner.lock().resources.insert(context, resources);
             }
             Incoming::OpenUrl { url } => open_url(&url),
             Incoming::LogMessage { message } => tracing::info!(plugin, "plugin log: {message}"),
@@ -1304,22 +1422,27 @@ impl Host {
                     &messages::instance_event("didReceiveSettings", &inst),
                 );
             }
-            Incoming::GetSettings { .. } => {
+            Incoming::GetSettings { id, .. } => {
                 let inst = self.instance_for(&plugin, &context);
                 if let Some(tx) = tx {
-                    let _ =
-                        tx.send(messages::instance_event("didReceiveSettings", &inst).to_string());
+                    let msg = messages::with_id(
+                        messages::instance_event("didReceiveSettings", &inst),
+                        id.as_deref(),
+                    );
+                    let _ = tx.send(msg.to_string());
                 }
             }
             Incoming::SetGlobalSettings { settings, .. } => {
                 self.settings.set_global(&plugin, settings.clone());
                 self.send_to(&plugin, &messages::global_settings(&settings));
             }
-            Incoming::GetGlobalSettings { .. } => {
+            Incoming::GetGlobalSettings { id, .. } => {
                 if let Some(tx) = tx {
-                    let _ = tx.send(
-                        messages::global_settings(&self.settings.global(&plugin)).to_string(),
+                    let msg = messages::with_id(
+                        messages::global_settings(&self.settings.global(&plugin)),
+                        id.as_deref(),
                     );
+                    let _ = tx.send(msg.to_string());
                 }
             }
             Incoming::SendToPlugin { payload, .. } => {
@@ -1397,7 +1520,20 @@ impl Host {
     }
 }
 
+/// Replaces opening URLs (used by the plugin test bench, so pressing buttons of plugins
+/// under test never opens browser tabs).
+type OpenUrlHook = Box<dyn Fn(&str) + Send + Sync>;
+static OPEN_URL_HOOK: OnceLock<OpenUrlHook> = OnceLock::new();
+
+pub fn set_open_url_hook(f: impl Fn(&str) + Send + Sync + 'static) {
+    let _ = OPEN_URL_HOOK.set(Box::new(f));
+}
+
 fn open_url(url: &str) {
+    if let Some(hook) = OPEN_URL_HOOK.get() {
+        hook(url);
+        return;
+    }
     let lower = url.to_lowercase();
     if lower.starts_with("https://") || lower.starts_with("http://") {
         if let Err(e) = crate::actions::shell::open(url) {

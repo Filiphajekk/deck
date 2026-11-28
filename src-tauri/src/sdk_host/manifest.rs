@@ -125,6 +125,48 @@ impl Manifest {
             .filter(|p| !p.trim().is_empty())
     }
 
+    /// Applies the plugin's `<lang>.json` (falling back to `en.json`) like the Stream Deck
+    /// app does: plugin name, description, category and the names and tooltips of actions.
+    /// Without it, plugins written in another language show their default names (e.g. a
+    /// German plugin stays German even though it ships English texts).
+    pub fn localize(&mut self, dir: &Path, lang: &str) {
+        for code in [lang, "en"] {
+            let Some(v) = std::fs::read(dir.join(format!("{code}.json")))
+                .ok()
+                .and_then(|b| decode_manifest(&b).ok())
+                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            else {
+                continue;
+            };
+            let text = |o: &serde_json::Value, k: &str| {
+                o.get(k)
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|s| !s.trim().is_empty())
+                    .map(String::from)
+            };
+            if let Some(n) = text(&v, "Name") {
+                self.name = n;
+            }
+            if let Some(d) = text(&v, "Description") {
+                self.description = d;
+            }
+            if let Some(c) = text(&v, "Category") {
+                self.category = c;
+            }
+            for a in &mut self.actions {
+                if let Some(o) = v.get(&a.uuid) {
+                    if let Some(n) = text(o, "Name") {
+                        a.name = n;
+                    }
+                    if let Some(t) = text(o, "Tooltip") {
+                        a.tooltip = t;
+                    }
+                }
+            }
+            return;
+        }
+    }
+
     /// Node.js major version the plugin was built for (`Nodejs.Version`, default 20).
     pub fn node_major(&self) -> u32 {
         self.nodejs
@@ -224,6 +266,38 @@ pub fn resolve_image(plugin_dir: &Path, rel: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn localizes_names_with_english_fallback() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        std::fs::write(
+            dir.join("manifest.json"),
+            r#"{"UUID":"com.x.p","Name":"Faule Taste","Category":"Faul","CodePath":"p.js",
+                "Actions":[{"UUID":"com.x.p.mic","Name":"Mikrofon","Tooltip":"Stumm"}]}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("en.json"),
+            "\u{feff}{\"Name\":\"Lazy Key\",\"com.x.p.mic\":{\"Name\":\"Microphone\",\"Tooltip\":\"Mute\"}}",
+        )
+        .unwrap();
+        let mut m = Manifest::load(dir).unwrap();
+        m.localize(dir, "cs"); // no cs.json: English
+        assert_eq!(m.name, "Lazy Key");
+        assert_eq!(m.category, "Faul"); // not translated: kept
+        assert_eq!(m.actions[0].name, "Microphone");
+        assert_eq!(m.actions[0].tooltip, "Mute");
+        std::fs::write(
+            dir.join("cs.json"),
+            r#"{"com.x.p.mic":{"Name":"Mikrofon (cs)"}}"#,
+        )
+        .unwrap();
+        let mut m = Manifest::load(dir).unwrap();
+        m.localize(dir, "cs");
+        assert_eq!(m.actions[0].name, "Mikrofon (cs)");
+        assert_eq!(m.name, "Faule Taste"); // cs.json wins as a whole, like the Stream Deck app
+    }
 
     const V2: &str = r#"{
         "UUID": "com.example.counter",

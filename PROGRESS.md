@@ -58,6 +58,12 @@ See the list at the end of the session report; highlights of what is *not* done:
 - Memory target (see above).
 - Blur behind the panel (translucency only, see DECISIONS).
 
+## After phase 5: plugins without installing Node.js (2026-11-28)
+- Node plugins download their own Node.js (see DECISIONS "Plugins without installing anything"); the Plugins tab shows "Downloading Node.js… 42 %", the store no longer says "Needs Node.js".
+- ✅ `tests/node_runtime_online.rs` (`--ignored`): downloads Node 24 from nodejs.org, verifies SHA-256, starts the test plugin on it and it registers. `store_online` installs a plugin from GitHub. With the old HTTP client the Node download failed on this PC with "invalid peer certificate: UnknownIssuer"; the store uses the same (now fixed) client.
+- ✅ cargo test, clippy, Vitest, typecheck, lint; installer rebuilt.
+- Not checked in the UI here: Deckless was running as the user's installed copy, so it was not closed for screenshot checks.
+
 ## Open points
 - Run `Deckless_0.1.0_x64-setup.exe`, check it installs and starts (tray icon), and that double-clicking a `.streamDeckPlugin` installs the plugin.
 

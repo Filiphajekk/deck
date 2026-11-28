@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { AlertTriangle, ExternalLink, Puzzle, RotateCw, Store, Trash2, Upload } from "lucide-react";
+import { ExternalLink, LoaderCircle, Puzzle, RotateCw, Store, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "../i18n";
 import { newId } from "../lib/ids";
@@ -19,7 +19,8 @@ export type PluginStatus =
   | { kind: "stopped" }
   | { kind: "error"; message: string }
   | { kind: "incompatible"; message: string }
-  | { kind: "nodeMissing" };
+  | { kind: "preparingRuntime" }
+  | { kind: "runtimeFailed"; message: string };
 
 export interface PluginActionInfo {
   uuid: string;
@@ -46,8 +47,6 @@ interface Defaults {
   icon: Icon | null;
   stateB: Visual | null;
 }
-
-const NODE_URL = "https://nodejs.org/";
 
 // One shared plugin list for the whole editor. A plugin that keeps crashing sends many
 // "plugins:changed" events; they are coalesced so the list is fetched at most once per
@@ -83,6 +82,30 @@ function fetchPlugins() {
 function scheduleReload() {
   window.clearTimeout(reloadTimer);
   reloadTimer = window.setTimeout(fetchPlugins, 300);
+}
+
+// Download progress of the Node.js runtime that plugins are waiting for (one at a time
+// in practice). Kept outside React so every view shows the same number.
+let runtimePercent: number | null = null;
+const percentSubscribers = new Set<(p: number | null) => void>();
+let listeningRuntime = false;
+
+function useRuntimePercent(): number | null {
+  const [percent, setPercent] = useState(runtimePercent);
+  useEffect(() => {
+    if (!listeningRuntime) {
+      listeningRuntime = true;
+      void listen<{ percent: number }>("plugins:runtime", (e) => {
+        runtimePercent = e.payload.percent;
+        percentSubscribers.forEach((f) => f(runtimePercent));
+      });
+    }
+    percentSubscribers.add(setPercent);
+    return () => {
+      percentSubscribers.delete(setPercent);
+    };
+  }, []);
+  return percent;
 }
 
 function usePlugins() {
@@ -204,7 +227,7 @@ export function PluginInspector({ button }: { button: Button; profile: Profile }
       <p className="text-xs text-neutral-500">
         {plugin.name} · {statusLabel(t, plugin.status)}
       </p>
-      {plugin.status.kind === "nodeMissing" && <NodeMissing />}
+      <RuntimeNote status={plugin.status} />
       {url === null && <p className="text-sm text-neutral-500">{t("plugins.noInspector")}</p>}
       {url && (
         <iframe
@@ -218,19 +241,27 @@ export function PluginInspector({ button }: { button: Button; profile: Profile }
   );
 }
 
-function NodeMissing() {
+/** Progress of the automatic Node.js download, or why it failed. */
+function RuntimeNote({ status }: { status: PluginStatus }) {
   const t = useT();
-  return (
-    <div className="flex items-start gap-2 rounded-md border border-amber-700/50 bg-amber-950/30 p-2 text-xs text-amber-300">
-      <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-      <span>
-        {t("plugins.nodeMissing")}{" "}
-        <button className="underline" onClick={() => invoke("open_url", { url: NODE_URL })}>
-          nodejs.org
-        </button>
-      </span>
-    </div>
-  );
+  const percent = useRuntimePercent();
+  if (status.kind === "preparingRuntime") {
+    return (
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-sky-300">
+        <LoaderCircle size={12} className="animate-spin" />
+        {t("plugins.preparingRuntime")}
+        {percent !== null && percent < 100 ? ` ${percent} %` : ""}
+      </p>
+    );
+  }
+  if (status.kind === "runtimeFailed") {
+    return (
+      <p className="mt-1 text-xs break-words text-rose-400">
+        {t("plugins.runtimeFailed")} ({status.message})
+      </p>
+    );
+  }
+  return null;
 }
 
 export function PluginsTab() {
@@ -238,12 +269,6 @@ export function PluginsTab() {
   const { plugins, reload } = usePlugins();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [view, setView] = useState<"store" | "installed">("store");
-  const [nodeAvailable, setNodeAvailable] = useState(true);
-  useEffect(() => {
-    invoke<boolean>("node_available")
-      .then(setNodeAvailable)
-      .catch(() => {});
-  }, []);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -290,8 +315,6 @@ export function PluginsTab() {
     reload();
   };
 
-  const anyNodeMissing = plugins.some((p) => p.status.kind === "nodeMissing");
-
   return (
     <div className="h-full overflow-y-auto">
       <div className={cx("mx-auto space-y-5 p-6", view === "store" ? "max-w-5xl" : "max-w-3xl")}>
@@ -312,7 +335,7 @@ export function PluginsTab() {
             </button>
           ))}
         </div>
-        {view === "store" && <StoreView nodeAvailable={nodeAvailable} />}
+        {view === "store" && <StoreView />}
         {view === "installed" && (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +356,6 @@ export function PluginsTab() {
                 {message.text}
               </p>
             )}
-            {anyNodeMissing && <NodeMissing />}
 
             {plugins.length === 0 && (
               <div className="rounded-xl border border-dashed border-neutral-700 p-10 text-center text-sm text-neutral-500">
@@ -369,6 +391,7 @@ export function PluginsTab() {
                       {(p.status.kind === "error" || p.status.kind === "incompatible") && (
                         <p className="mt-1 text-xs text-rose-400">{p.status.message}</p>
                       )}
+                      <RuntimeNote status={p.status} />
                       <div className="mt-2 flex flex-wrap gap-1">
                         {p.actions.map((a) => (
                           <span
@@ -421,7 +444,7 @@ function StatusBadge({ status }: { status: PluginStatus }) {
   const color =
     status.kind === "running"
       ? "bg-emerald-900/60 text-emerald-300"
-      : status.kind === "starting"
+      : status.kind === "starting" || status.kind === "preparingRuntime"
         ? "bg-sky-900/60 text-sky-300"
         : status.kind === "stopped"
           ? "bg-neutral-800 text-neutral-400"

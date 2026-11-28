@@ -18,8 +18,8 @@
         "en": "Control Teams meetings: microphone, camera, raise hand, screen sharing and leave, with live state."
       },
       "requires": {
-        "cs": "Potřebuje nový Microsoft Teams a Node.js.",
-        "en": "Needs the new Microsoft Teams and Node.js."
+        "cs": "Potřebuje nový Microsoft Teams.",
+        "en": "Needs the new Microsoft Teams."
       }
     },
     {
@@ -58,8 +58,8 @@
         "en": "Playback, volume, liked songs, playlists and cover art for Spotify."
       },
       "requires": {
-        "cs": "Potřebuje Spotify Premium a Node.js. Dej na panel tlačítko Setup a stiskni ho, v prohlížeči se otevře průvodce přihlášením.",
-        "en": "Needs Spotify Premium and Node.js. Put the Setup button on the panel and press it; a sign-in guide opens in your browser."
+        "cs": "Potřebuje Spotify Premium. Dej na panel tlačítko Setup a stiskni ho, v prohlížeči se otevře průvodce přihlášením.",
+        "en": "Needs Spotify Premium. Put the Setup button on the panel and press it; a sign-in guide opens in your browser."
       }
     },
     {
@@ -78,8 +78,8 @@
         "en": "Control the Cider player for Apple Music: playback, volume, favourites."
       },
       "requires": {
-        "cs": "Potřebuje aplikaci Cider a Node.js.",
-        "en": "Needs the Cider app and Node.js."
+        "cs": "Potřebuje aplikaci Cider.",
+        "en": "Needs the Cider app."
       }
     },
     {
@@ -96,10 +96,6 @@
       "description": {
         "cs": "Přehrávání, hlasitost a obal alba pro reproduktory Sonos (beta).",
         "en": "Playback, volume and cover art for Sonos speakers (beta)."
-      },
-      "requires": {
-        "cs": "Potřebuje Node.js.",
-        "en": "Needs Node.js."
       }
     },
     {
@@ -164,10 +160,6 @@
       "description": {
         "cs": "Posílání a příjem OSC zpráv pro mixy, světla a hudební software.",
         "en": "Send and receive OSC messages for mixers, lights and music software."
-      },
-      "requires": {
-        "cs": "Potřebuje Node.js.",
-        "en": "Needs Node.js."
       }
     },
     {
@@ -186,8 +178,8 @@
         "en": "Control TrackAudio for voice communication on the VATSIM network."
       },
       "requires": {
-        "cs": "Potřebuje TrackAudio a Node.js.",
-        "en": "Needs TrackAudio and Node.js."
+        "cs": "Potřebuje TrackAudio.",
+        "en": "Needs TrackAudio."
       }
     },
     {
@@ -226,8 +218,8 @@
         "en": "Trigger macros and conditions of the Advanced Scene Switcher plugin in OBS."
       },
       "requires": {
-        "cs": "Potřebuje plugin Advanced Scene Switcher v OBS a Node.js.",
-        "en": "Needs the Advanced Scene Switcher plugin in OBS and Node.js."
+        "cs": "Potřebuje plugin Advanced Scene Switcher v OBS.",
+        "en": "Needs the Advanced Scene Switcher plugin in OBS."
       }
     },
     {
@@ -472,10 +464,6 @@
       "description": {
         "cs": "Studiové hodiny ve stylu rádia a TV s několika ciferníky.",
         "en": "Broadcast-style studio clocks with several watch faces."
-      },
-      "requires": {
-        "cs": "Potřebuje Node.js.",
-        "en": "Needs Node.js."
       }
     },
     {
@@ -560,10 +548,6 @@
       "description": {
         "cs": "Načtení JSON nebo HTML z libovolné adresy a zobrazení hodnoty.",
         "en": "Fetch JSON or HTML from any URL and show a value."
-      },
-      "requires": {
-        "cs": "Potřebuje Node.js.",
-        "en": "Needs Node.js."
       }
     },
     {
@@ -582,8 +566,8 @@
         "en": "Start, stop and monitor Docker containers."
       },
       "requires": {
-        "cs": "Potřebuje Docker Desktop a Node.js.",
-        "en": "Needs Docker Desktop and Node.js."
+        "cs": "Potřebuje Docker Desktop.",
+        "en": "Needs Docker Desktop."
       }
     },
     {
@@ -660,10 +644,6 @@
       "description": {
         "cs": "Ukazuje využití limitů Claude (relace a týden).",
         "en": "Shows your Claude usage limits (session and week)."
-      },
-      "requires": {
-        "cs": "Potřebuje Node.js.",
-        "en": "Needs Node.js."
       }
     },
     {
@@ -718,8 +698,8 @@
         "en": "Switch loadouts and search items in Destiny 2 through DIM."
       },
       "requires": {
-        "cs": "Potřebuje DIM v prohlížeči a Node.js.",
-        "en": "Needs DIM in the browser and Node.js."
+        "cs": "Potřebuje DIM v prohlížeči.",
+        "en": "Needs DIM in the browser."
       }
     }
   ]

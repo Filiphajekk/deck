@@ -89,3 +89,18 @@ Decisions made where the spec left room (one sentence each, newest at the bottom
 - The community Discord plugin (fredemmott, archived) was removed from the store: it crashes on start (access violation inside the plugin) and needs a self-made Discord developer app. Elgato's own Discord plugin is encrypted, so there is no working Discord plugin; the built-in Microphone action covers muting.
 - Plugin connections carry an id so a closing socket of an old process cannot drop the new connection, process generations are global, quitting kills plugins without waiting (with a 3 s fallback exit), and logs are flushed on exit.
 - Root cause of the remaining freezes: when a Property Inspector socket closed, the host held its lock inside an `if let` and `send_to` locked it again (parking_lot locks are not re-entrant). The host deadlocked and with it the overlay, the editor and quitting. Lock results are now bound before use; a regression test reproduces the deadlock. Quit starts a lock-free fallback that calls TerminateProcess after 3 s.
+
+## Plugins without installing anything (requested by the user)
+- Node plugins no longer need a Node.js installed by the user (deviation from SPEC 7.2, which said "use `node` from the system"). Like the Stream Deck app, each plugin runs on the Node major its manifest asks for: pinned releases 20, 22, 24 and 26 (store plugins ask for 20, 24 and 26), downloaded from nodejs.org on first use, verified against SHA-256 values pinned in `sdk_host/node_runtime.rs`, and kept in `%APPDATA%\Decklessuntimes
+ode-<version>`. Only `node.exe` and `LICENSE` are extracted.
+- A Node on PATH with the same major is used without downloading. If the download fails (offline), a Node on PATH of any version is used as a fallback; without one the plugin shows "Download failed", and Restart or pressing one of its buttons retries.
+- The download runs on its own thread and reports progress to the Plugins tab (`plugins:runtime`); several plugins waiting for the same runtime share one download. The folder appears only after verification, so a cut-off download is never used; leftovers and runtimes of older pinned versions are removed when the host starts.
+- HTTPS downloads (store and Node.js) verify certificates with Windows (`rustls-platform-verifier`) and honour the Windows proxy. With Mozilla's root list, which ureq uses by default, downloads failed with "invalid peer certificate: UnknownIssuer" on this PC (antivirus HTTPS inspection), although browsers worked.
+- The test plugin's manifest now asks for Node 24: it uses the WebSocket client built into Node 22+, so on Node 20 it never connected.
+
+## Stability (same request)
+- Installed plugins are started on a background thread, so a slow plugin start never delays the tray and the overlay at app start.
+- HTML plugins have no process to watch, so a lost connection of their page now counts as a crash: the page is restarted with the same limit as processes (3 times per minute, then Error). Each start gets its own window label, because the window of the crashed run may still be closing.
+- Title/image/state updates that do not change anything are not passed on (many plugins repeat them every second).
+- A WebSocket client that does not register within 30 s is disconnected.
+- Plugin logs over 5 MB are moved to `plugin-<uuid>.old.log` when the plugin starts.

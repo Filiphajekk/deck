@@ -27,6 +27,18 @@ fn wait_for(what: &str, mut cond: impl FnMut() -> bool) {
     }
 }
 
+/// Runs the test plugins on the Node.js from PATH instead of downloading the pinned
+/// runtime (that path has its own test in `node_runtime_online.rs`).
+fn use_system_node() -> bool {
+    match find_node() {
+        Some(p) => {
+            std::env::set_var("DECKLESS_NODE_EXE", p);
+            true
+        }
+        None => false,
+    }
+}
+
 fn title(host: &Host) -> Option<String> {
     host.runtime_visual(CONTEXT).and_then(|(t, _, _)| t)
 }
@@ -50,7 +62,7 @@ fn show_button(host: &Host) {
 
 #[test]
 fn test_plugin_full_cycle() {
-    if find_node().is_none() {
+    if !use_system_node() {
         eprintln!("Node.js not found; skipping the plugin integration test");
         return;
     }
@@ -123,7 +135,7 @@ fn test_plugin_full_cycle() {
 
 #[test]
 fn crashing_plugin_is_marked_as_error() {
-    if find_node().is_none() {
+    if !use_system_node() {
         return;
     }
     let tmp = tempfile::tempdir().unwrap();
@@ -188,7 +200,7 @@ fn protected_elgato_manifest_gives_clear_error() {
 
 #[test]
 fn reinstalling_a_running_plugin_keeps_it_connected() {
-    if find_node().is_none() {
+    if !use_system_node() {
         return;
     }
     let tmp = tempfile::tempdir().unwrap();
@@ -244,7 +256,7 @@ fn percent_decode(s: &str) -> String {
 #[test]
 fn closing_property_inspector_does_not_deadlock() {
     use futures_util::SinkExt;
-    if find_node().is_none() {
+    if !use_system_node() {
         return;
     }
     let tmp = tempfile::tempdir().unwrap();

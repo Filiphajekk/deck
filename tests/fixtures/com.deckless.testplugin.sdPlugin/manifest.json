@@ -8,7 +8,7 @@
   "Category": "Deckless",
   "SDKVersion": 2,
   "CodePath": "plugin.js",
-  "Nodejs": { "Version": "20" },
+  "Nodejs": { "Version": "24" },
   "PropertyInspectorPath": "pi.html",
   "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
   "Software": { "MinimumVersion": "6.4" },

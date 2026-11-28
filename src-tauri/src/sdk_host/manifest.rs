@@ -125,6 +125,14 @@ impl Manifest {
             .filter(|p| !p.trim().is_empty())
     }
 
+    /// Node.js major version the plugin was built for (`Nodejs.Version`, default 20).
+    pub fn node_major(&self) -> u32 {
+        self.nodejs
+            .as_ref()
+            .map(|n| super::node_runtime::parse_major(&n.version))
+            .unwrap_or(super::node_runtime::DEFAULT_MAJOR)
+    }
+
     pub fn runtime(&self) -> Option<Runtime> {
         let code = self.windows_code_path()?.replace('/', "\\");
         let lower = code.to_lowercase();

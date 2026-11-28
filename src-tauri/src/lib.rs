@@ -18,6 +18,7 @@ pub mod keys;
 pub mod lang;
 pub mod logging;
 pub mod media;
+pub mod net;
 pub mod obs;
 pub mod overlay;
 pub mod paths;
@@ -146,7 +147,6 @@ pub fn run() {
             commands::restart_plugin,
             commands::plugin_action_defaults,
             commands::property_inspector_url,
-            commands::node_available,
             commands::open_url,
             commands::store_catalog,
             commands::store_install,

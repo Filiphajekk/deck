@@ -69,7 +69,7 @@ Katalog je v `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` zkon
    - na kartě **Pluginy** tlačítkem *Instalovat plugin ze souboru*.
 3. Akce pluginu najdeš v editoru v kategorii **Pluginy**. Jejich nastavení (Property Inspector) se zobrazí vpravo po kliknutí na tlačítko.
 
-Většina pluginů je napsaná v Node.js. Pokud Node.js v počítači chybí, editor na to upozorní. Stáhneš ho z [nodejs.org](https://nodejs.org/) (verze 20 nebo novější).
+Hodně pluginů je napsaných v Node.js. Instalovat ho nemusíš: když instaluješ první takový plugin, Deckless si sám stáhne z nodejs.org verzi, kterou plugin potřebuje (asi 30–40 MB, ověřenou podle pevně zadaného SHA-256), uloží ji do `%APPDATA%\Decklessuntimes` a plugin spustí. Průběh je vidět na kartě Pluginy.
 
 Podporované jsou akce pro klasická tlačítka. Akce určené jen pro otočné ovladače (Stream Deck +) jsou označené jako nepodporované.
 

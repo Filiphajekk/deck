@@ -69,7 +69,7 @@ The catalog is `src-tauri/store/catalog.json`; `node scripts/store-check.mjs` ch
    - on the **Plugins** tab, use *Install plugin from file*.
 3. The plugin's actions appear in the editor under **Plugins**. Their settings (Property Inspector) show up on the right when you click the button.
 
-Most plugins are written in Node.js. If Node.js is not installed, the editor tells you. Get it from [nodejs.org](https://nodejs.org/) (version 20 or newer).
+Many plugins are written in Node.js. You do not need to install it: the first time such a plugin is installed, Deckless downloads the Node.js version the plugin asks for from nodejs.org (about 30–40 MB, checked against a pinned SHA-256) into `%APPDATA%\Decklessuntimes` and starts the plugin. The Plugins tab shows the progress.
 
 Actions for regular keys are supported. Actions made only for dials (Stream Deck +) are marked as unsupported.
 

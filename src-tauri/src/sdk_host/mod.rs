@@ -5,6 +5,7 @@
 pub mod install;
 pub mod manifest;
 pub mod messages;
+pub mod node_runtime;
 pub mod protocol;
 pub mod settings;
 
@@ -39,8 +40,10 @@ pub enum PluginStatus {
     Error(String),
     /// No Windows code / unsupported runtime.
     Incompatible(String),
-    /// Needs Node.js which is not installed.
-    NodeMissing,
+    /// Waiting for its private Node.js runtime to be downloaded.
+    PreparingRuntime,
+    /// The Node.js runtime could not be downloaded (offline, ...); retried on restart.
+    RuntimeFailed(String),
 }
 
 struct PluginEntry {
@@ -61,7 +64,7 @@ struct PiConn {
     tx: Option<mpsc::UnboundedSender<String>>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 struct Runtime2 {
     title: Option<String>,
     image: Option<String>,
@@ -85,6 +88,8 @@ struct Inner {
 
 pub struct Host {
     plugins_dir: PathBuf,
+    /// Private Node.js runtimes (next to the plugins folder).
+    runtimes_dir: PathBuf,
     logs_dir: PathBuf,
     settings: SettingsStore,
     port: u16,
@@ -109,8 +114,14 @@ pub fn start_global(app: tauri::AppHandle) -> anyhow::Result<()> {
         Some(app),
     )?;
     let _ = HOST.set(host.clone());
-    host.load_installed();
-    refresh_visible();
+    // Starting plugins spawns processes and webviews; keep that off the UI thread so
+    // the tray and the overlay are ready immediately even with many plugins.
+    std::thread::Builder::new()
+        .name("plugin-load".into())
+        .spawn(move || {
+            host.load_installed();
+            refresh_visible();
+        })?;
     Ok(())
 }
 
@@ -164,6 +175,21 @@ fn urlencoding_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).to_string()
+}
+
+/// Plugin logs larger than this are moved to `*.old.log` when the plugin starts, so a
+/// chatty plugin cannot fill the disk over months.
+const MAX_PLUGIN_LOG: u64 = 5 * 1024 * 1024;
+
+fn open_plugin_log(logs_dir: &Path, uuid: &str) -> std::io::Result<std::fs::File> {
+    let path = logs_dir.join(format!("plugin-{uuid}.log"));
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_PLUGIN_LOG) {
+        let _ = std::fs::rename(&path, logs_dir.join(format!("plugin-{uuid}.old.log")));
+    }
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
 }
 
 /// Finds `node.exe` on PATH.
@@ -230,11 +256,14 @@ impl Host {
         app: Option<tauri::AppHandle>,
     ) -> anyhow::Result<Arc<Host>> {
         std::fs::create_dir_all(plugins_dir)?;
+        let runtimes_dir = plugins_dir.parent().unwrap_or(plugins_dir).join("runtimes");
+        node_runtime::cleanup(&runtimes_dir);
         let listener =
             tauri::async_runtime::block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
         let port = listener.local_addr()?.port();
         let host = Arc::new(Host {
             plugins_dir: plugins_dir.to_path_buf(),
+            runtimes_dir,
             logs_dir: logs_dir.to_path_buf(),
             settings: SettingsStore::new(settings_dir),
             port,
@@ -296,7 +325,6 @@ impl Host {
     fn register_entry(&self, manifest: Manifest, dir: PathBuf) {
         let status = match manifest.runtime() {
             None => PluginStatus::Incompatible("no Windows code".into()),
-            Some(Runtime::Node { .. }) if find_node().is_none() => PluginStatus::NodeMissing,
             Some(_) => PluginStatus::Stopped,
         };
         let uuid = manifest.uuid.clone();
@@ -342,28 +370,29 @@ impl Host {
 
     /// Starts the plugin's code (node / exe / hidden webview).
     pub fn start_plugin(self: &Arc<Self>, uuid: &str) {
-        let (runtime, dir, version, generation) = {
+        self.start_plugin_with(uuid, None);
+    }
+
+    /// `node` forces the Node.js executable (fallback after a failed runtime download).
+    fn start_plugin_with(self: &Arc<Self>, uuid: &str, node: Option<PathBuf>) {
+        let (runtime, dir, version, generation, node_major) = {
             let mut inner = self.inner.lock();
-            let device = inner.device;
             let Some(p) = inner.plugins.get_mut(uuid) else {
                 return;
             };
-            if matches!(
-                p.status,
-                PluginStatus::Incompatible(_) | PluginStatus::NodeMissing
-            ) {
+            if matches!(p.status, PluginStatus::Incompatible(_)) {
                 return;
             }
             // Globally unique, so a watcher of an older process (even of a reinstalled
             // plugin entry) can never mistake the new process for its own.
             p.generation = NEXT_GENERATION.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
             p.status = PluginStatus::Starting;
-            let _ = device;
             (
                 p.manifest.runtime(),
                 p.dir.clone(),
                 p.manifest.version.clone(),
                 p.generation,
+                p.manifest.node_major(),
             )
         };
         let Some(runtime) = runtime else { return };
@@ -381,10 +410,7 @@ impl Host {
         ];
         let spawn = |program: PathBuf, prefix: Vec<String>| -> anyhow::Result<Child> {
             use std::os::windows::process::CommandExt;
-            let log = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(self.logs_dir.join(format!("plugin-{uuid}.log")))?;
+            let log = open_plugin_log(&self.logs_dir, uuid)?;
             let mut cmd = Command::new(program);
             cmd.args(prefix)
                 .args(&args)
@@ -396,16 +422,18 @@ impl Host {
             Ok(cmd.spawn()?)
         };
         let result = match &runtime {
-            Runtime::Node { script } => match find_node() {
-                Some(node) => spawn(node, vec![dir.join(script).to_string_lossy().to_string()]),
-                None => {
-                    self.set_status(uuid, PluginStatus::NodeMissing);
-                    return;
+            Runtime::Node { script } => {
+                match node.or_else(|| node_runtime::locate(&self.runtimes_dir, node_major)) {
+                    Some(node) => spawn(node, vec![dir.join(script).to_string_lossy().to_string()]),
+                    None => {
+                        self.prepare_runtime(uuid, node_major, generation);
+                        return;
+                    }
                 }
-            },
+            }
             Runtime::Exe { exe } => spawn(dir.join(exe), vec![]),
             Runtime::Html { page } => {
-                if let Err(e) = self.open_html_plugin(uuid, page, &info) {
+                if let Err(e) = self.open_html_plugin(uuid, page, &info, generation) {
                     self.set_status(uuid, PluginStatus::Error(format!("{e:#}")));
                 }
                 return;
@@ -428,13 +456,21 @@ impl Host {
         }
     }
 
-    fn open_html_plugin(&self, uuid: &str, page: &str, info: &str) -> anyhow::Result<()> {
+    fn open_html_plugin(
+        &self,
+        uuid: &str,
+        page: &str,
+        info: &str,
+        generation: u64,
+    ) -> anyhow::Result<()> {
         let app = self
             .app
             .as_ref()
             .ok_or_else(|| anyhow!("no window system"))?;
+        // One label per start: the window of a crashed run may still be closing when the
+        // restart creates the new one, and labels must be unique.
         let label = format!(
-            "plugin-{}",
+            "plugin-{}-{generation}",
             uuid.replace(|c: char| !c.is_ascii_alphanumeric(), "-")
         );
         let connect = json!({
@@ -451,6 +487,57 @@ impl Host {
         Ok(())
     }
 
+    /// Downloads the plugin's Node.js runtime in the background and starts the plugin
+    /// when it is ready. Nothing waits for the network meanwhile.
+    fn prepare_runtime(self: &Arc<Self>, uuid: &str, major: u32, generation: u64) {
+        self.set_status(uuid, PluginStatus::PreparingRuntime);
+        let host = self.clone();
+        let uuid = uuid.to_string();
+        node_runtime::ensure(
+            &self.runtimes_dir,
+            major,
+            self.runtime_progress(),
+            Box::new(move |result| {
+                let current = host.inner.lock().plugins.get(&uuid).is_some_and(|p| {
+                    p.generation == generation && p.status == PluginStatus::PreparingRuntime
+                });
+                if !current {
+                    return; // stopped, restarted or uninstalled meanwhile
+                }
+                match result {
+                    Ok(_) => host.start_plugin(&uuid),
+                    // Offline or blocked: a Node.js the user has is better than nothing.
+                    Err(e) => match node_runtime::system_node() {
+                        Some((exe, m)) => {
+                            tracing::warn!(plugin = %uuid, "using Node.js {m} from PATH: {e}");
+                            host.start_plugin_with(&uuid, Some(exe.clone()));
+                        }
+                        None => host.set_status(&uuid, PluginStatus::RuntimeFailed(e)),
+                    },
+                }
+            }),
+        );
+    }
+
+    /// Reports download progress to the editor, at most once per percent.
+    fn runtime_progress(&self) -> node_runtime::Progress {
+        let app = self.app.clone();
+        let last = Arc::new(std::sync::atomic::AtomicU64::new(u64::MAX));
+        Arc::new(move |release, done, total| {
+            let percent = (done * 100).checked_div(total).unwrap_or(0).min(100);
+            if last.swap(percent, std::sync::atomic::Ordering::Relaxed) == percent {
+                return;
+            }
+            if let Some(app) = &app {
+                use tauri::Emitter;
+                let _ = app.emit(
+                    "plugins:runtime",
+                    json!({ "version": release.version, "percent": percent }),
+                );
+            }
+        })
+    }
+
     /// Restarts a crashed plugin at most 3 times per minute (SPEC 7.2).
     fn watch_process(self: &Arc<Self>, uuid: String, child: Arc<Mutex<Child>>, generation: u64) {
         let host = self.clone();
@@ -463,39 +550,62 @@ impl Host {
                     }
                     std::thread::sleep(Duration::from_millis(250));
                 };
-                let restart = {
-                    let mut inner = host.inner.lock();
-                    let Some(p) = inner.plugins.get_mut(&uuid) else {
-                        return;
-                    };
-                    if p.generation != generation || p.status == PluginStatus::Stopped {
-                        return; // stopped on purpose or already restarted
-                    }
-                    p.child = None;
-                    let now = Instant::now();
-                    while p
-                        .restarts
-                        .front()
-                        .is_some_and(|t| now.duration_since(*t) > Duration::from_secs(60))
-                    {
-                        p.restarts.pop_front();
-                    }
-                    if p.restarts.len() >= 3 {
-                        p.status = PluginStatus::Error(format!("crashed repeatedly ({status})"));
-                        false
-                    } else {
-                        p.restarts.push_back(now);
-                        true
-                    }
-                };
-                tracing::warn!(plugin = %uuid, %status, restart, "plugin exited");
-                host.notify_editor();
-                if restart {
-                    std::thread::sleep(Duration::from_millis(500));
-                    host.start_plugin(&uuid);
-                }
+                host.on_plugin_died(&uuid, generation, status.to_string());
             })
             .ok();
+    }
+
+    /// A plugin process exited or an HTML plugin lost its connection without being
+    /// stopped: restart it, unless it keeps dying (then it is marked as an error instead
+    /// of eating CPU in a restart loop).
+    fn on_plugin_died(self: &Arc<Self>, uuid: &str, generation: u64, reason: String) {
+        let (restart, window) = {
+            let mut inner = self.inner.lock();
+            let Some(p) = inner.plugins.get_mut(uuid) else {
+                return;
+            };
+            if p.generation != generation || p.status == PluginStatus::Stopped {
+                return; // stopped on purpose or already restarted
+            }
+            p.child = None;
+            let now = Instant::now();
+            while p
+                .restarts
+                .front()
+                .is_some_and(|t| now.duration_since(*t) > Duration::from_secs(60))
+            {
+                p.restarts.pop_front();
+            }
+            let restart = if p.restarts.len() >= 3 {
+                p.status = PluginStatus::Error(format!("crashed repeatedly ({reason})"));
+                false
+            } else {
+                p.restarts.push_back(now);
+                true
+            };
+            (restart, p.html_window.take())
+        };
+        tracing::warn!(plugin = %uuid, %reason, restart, "plugin exited");
+        self.close_window(window);
+        self.notify_editor();
+        if restart {
+            let host = self.clone();
+            let uuid = uuid.to_string();
+            // Off the caller's thread: it may be the WebSocket task of the dead plugin.
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(500));
+                host.start_plugin(&uuid);
+            });
+        }
+    }
+
+    fn close_window(&self, label: Option<String>) {
+        if let (Some(label), Some(app)) = (label, &self.app) {
+            use tauri::Manager;
+            if let Some(w) = app.get_webview_window(&label) {
+                let _ = w.destroy();
+            }
+        }
     }
 
     pub fn stop_plugin(&self, uuid: &str) {
@@ -513,12 +623,7 @@ impl Host {
             let _ = c.kill();
             let _ = c.wait();
         }
-        if let (Some(label), Some(app)) = (window, &self.app) {
-            use tauri::Manager;
-            if let Some(w) = app.get_webview_window(&label) {
-                let _ = w.destroy();
-            }
-        }
+        self.close_window(window);
     }
 
     pub fn stop_all(&self) {
@@ -754,8 +859,11 @@ impl Host {
             let status = self.status(plugin);
             bail!(match status {
                 None => "the plugin is not installed".to_string(),
-                Some(PluginStatus::NodeMissing) =>
-                    "the plugin needs Node.js (nodejs.org)".to_string(),
+                Some(PluginStatus::PreparingRuntime) =>
+                    "the plugin is being prepared (downloading Node.js); try again in a moment"
+                        .to_string(),
+                Some(PluginStatus::RuntimeFailed(e)) =>
+                    format!("Node.js for the plugin could not be downloaded: {e}"),
                 Some(PluginStatus::Running | PluginStatus::Starting) =>
                     "the plugin is just starting; try again in a moment".to_string(),
                 Some(PluginStatus::Error(e)) => format!("the plugin stopped working: {e}"),
@@ -883,13 +991,18 @@ impl Host {
     async fn handle_connection(self: Arc<Self>, tcp: tokio::net::TcpStream) -> anyhow::Result<()> {
         let ws = tokio_tungstenite::accept_async(tcp).await?;
         let (mut sink, mut stream) = ws.split();
-        let first = loop {
-            match stream.next().await {
-                Some(Ok(Message::Text(t))) => break t.to_string(),
-                Some(Ok(_)) => continue,
-                _ => bail!("closed before registering"),
+        // A client that connects but never registers must not hold a task forever.
+        let first = tokio::time::timeout(Duration::from_secs(30), async {
+            loop {
+                match stream.next().await {
+                    Some(Ok(Message::Text(t))) => break Ok(t.to_string()),
+                    Some(Ok(_)) => continue,
+                    _ => break Err(anyhow!("closed before registering")),
+                }
             }
-        };
+        })
+        .await
+        .map_err(|_| anyhow!("no register event within 30 s"))??;
         let (tx, mut rx) = mpsc::unbounded_channel::<String>();
         tauri::async_runtime::spawn(async move {
             while let Some(m) = rx.recv().await {
@@ -935,13 +1048,30 @@ impl Host {
         }
         match kind {
             Kind::Plugin(uuid, id) => {
-                let mut inner = self.inner.lock();
-                if inner
-                    .connections
-                    .get(&uuid)
-                    .is_some_and(|(cid, _)| *cid == id)
-                {
-                    inner.connections.remove(&uuid);
+                // An HTML plugin has no process to watch; its page losing the connection
+                // (renderer crash, page error) is its "exit".
+                let html_died = {
+                    let mut inner = self.inner.lock();
+                    let ours = inner
+                        .connections
+                        .get(&uuid)
+                        .is_some_and(|(cid, _)| *cid == id);
+                    if ours {
+                        inner.connections.remove(&uuid);
+                    }
+                    inner
+                        .plugins
+                        .get(&uuid)
+                        .filter(|p| {
+                            ours && p.status == PluginStatus::Running
+                                && matches!(p.manifest.runtime(), Some(Runtime::Html { .. }))
+                        })
+                        .map(|p| p.generation)
+                };
+                if let Some(generation) = html_died {
+                    self.on_plugin_died(&uuid, generation, "page disconnected".into());
+                } else {
+                    self.notify_editor();
                 }
             }
             Kind::Pi(uuid) => {
@@ -1038,12 +1168,18 @@ impl Host {
     }
 
     fn update_runtime(&self, context: &str, f: impl FnOnce(&mut Runtime2)) {
-        f(self
-            .inner
-            .lock()
-            .runtime
-            .entry(context.to_string())
-            .or_default());
+        let changed = {
+            let mut inner = self.inner.lock();
+            let r = inner.runtime.entry(context.to_string()).or_default();
+            let before = r.clone();
+            f(r);
+            *r != before
+        };
+        // Many plugins repeat the same title/image every second; only real changes
+        // are passed on, so idle plugins cost no redraws.
+        if !changed {
+            return;
+        }
         if let Some(app) = &self.app {
             use tauri::Emitter;
             let _ = app.emit("plugins:visual", context);
@@ -1390,6 +1526,13 @@ pub fn key_press(button: &Button) -> anyhow::Result<()> {
         bail!("not a plugin action");
     };
     let host = host().ok_or_else(|| anyhow!("the plugin host is not running"))?;
+    // The download failed earlier (e.g. offline at start): pressing the button retries it.
+    if matches!(
+        host.status(plugin_uuid),
+        Some(PluginStatus::RuntimeFailed(_))
+    ) {
+        host.start_plugin(plugin_uuid);
+    }
     // Coordinates of the button in the active profile, if it is there.
     let coords = crate::app::try_core()
         .and_then(|core| {

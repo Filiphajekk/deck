@@ -459,11 +459,6 @@ pub async fn property_inspector_url(
 }
 
 #[tauri::command]
-pub async fn node_available() -> CmdResult<bool> {
-    blocking(|| crate::sdk_host::find_node().is_some()).await
-}
-
-#[tauri::command]
 pub async fn open_url(url: String) -> CmdResult<()> {
     let lower = url.to_lowercase();
     if !(lower.starts_with("https://") || lower.starts_with("http://")) {

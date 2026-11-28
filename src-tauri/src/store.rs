@@ -93,10 +93,8 @@ fn pick_asset(assets: &[Asset]) -> Option<&Asset> {
 }
 
 fn agent() -> ureq::Agent {
-    ureq::Agent::config_builder()
-        .timeout_global(Some(std::time::Duration::from_secs(120)))
-        .build()
-        .into()
+    // Plugins are up to ~50 MB; a stalled download still ends.
+    crate::net::agent(std::time::Duration::from_secs(10 * 60))
 }
 
 /// Download URL of the newest release that has a plugin file; `None` if GitHub cannot

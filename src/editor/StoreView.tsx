@@ -71,7 +71,7 @@ export function filterStore(
   );
 }
 
-export function StoreView({ nodeAvailable }: { nodeAvailable: boolean }) {
+export function StoreView() {
   const t = useT();
   const lang = useLang();
   const [items, setItems] = useState<StoreItem[]>([]);
@@ -134,7 +134,6 @@ export function StoreView({ nodeAvailable }: { nodeAvailable: boolean }) {
         {shown.map((item) => {
           const cat = STORE_CATEGORIES.find((c) => c.id === item.category);
           const msg = messages[item.id];
-          const needsNode = item.runtime === "node" && !nodeAvailable;
           return (
             <div
               key={item.id}
@@ -162,7 +161,9 @@ export function StoreView({ nodeAvailable }: { nodeAvailable: boolean }) {
               {item.requires && (
                 <p className="mt-1 text-xs text-amber-400/90">{item.requires[lang]}</p>
               )}
-              {needsNode && <p className="mt-1 text-xs text-amber-400">{t("store.needsNode")}</p>}
+              {item.runtime === "node" && (
+                <p className="mt-1 text-xs text-neutral-500">{t("store.nodeAuto")}</p>
+              )}
               {msg && (
                 <p
                   className={cx(

@@ -9,6 +9,8 @@ What changes between Deckless versions. Every version is in GitHub [Releases](ht
 
 ## Unreleased
 
+## 1.0.1 – 2026-11-28
+
 ### Česky
 
 - Obchod s pluginy má 69 pluginů místo 39. Nově třeba Discord (ztlumení mikrofonu a ohlušení přes Lazy Deck), TeamSpeak 5, Claude Code, YouTube Music, Last.fm, Voicemeeter, Twitch, Toggl, Clockify, Obsidian a hry: Steam, Helldivers 2, iRacing, Microsoft Flight Simulator. Pro Claude je nová kategorie AI.

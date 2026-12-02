@@ -143,6 +143,7 @@ pub fn run() {
             commands::obs_test,
             commands::obs_lists,
             commands::starter_suggestions,
+            commands::suggest_buttons,
             commands::list_plugins,
             commands::install_plugin,
             commands::uninstall_plugin,

@@ -58,8 +58,8 @@
         "en": "Playback, volume, liked songs, playlists and cover art for Spotify."
       },
       "requires": {
-        "cs": "Potřebuje Spotify Premium. Dej na panel tlačítko Setup a stiskni ho, v prohlížeči se otevře průvodce přihlášením.",
-        "en": "Needs Spotify Premium. Put the Setup button on the panel and press it; a sign-in guide opens in your browser."
+        "cs": "Potřebuje Spotify Premium. Stiskni tlačítko Setup: v prohlížeči se otevře průvodce, podle kterého si na developer.spotify.com založíš vlastní aplikaci (asi 5 minut) a vložíš její Client ID a Client secret.",
+        "en": "Needs Spotify Premium. Press the Setup button: a guide opens in your browser that has you create your own app on developer.spotify.com (about 5 minutes) and paste its Client ID and Client secret."
       }
     },
     {

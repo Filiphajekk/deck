@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Button, Profile } from "../types/profile";
 import {
+  allActions,
   changeLayout,
+  fillEmptySlots,
+  freeSlots,
   duplicateSlot,
   getPage,
   makeFolder,
@@ -137,5 +140,31 @@ describe("validation", () => {
     expect(validateExeName("C:\\x\\a.exe")).toBe("val.exeInvalid");
     expect(validateExeName("chrome")).toBe("val.exeSuffix");
     expect(normalizeExe("C:\\Program Files\\Chrome.EXE")).toBe("chrome.exe");
+  });
+});
+
+describe("suggested buttons", () => {
+  it("fills only empty slots, in order", () => {
+    const r = fillEmptySlots(profile(), [btn("x"), btn("y")]);
+    expect(r.added).toBe(2);
+    expect(r.profile.page.slots.map((s) => s?.title ?? null).slice(0, 5)).toEqual([
+      "a",
+      "b",
+      "x",
+      "y",
+      null,
+    ]);
+  });
+
+  it("stops when the page is full", () => {
+    const many = Array.from({ length: 10 }, (_, i) => btn(`n${i}`));
+    const r = fillEmptySlots(profile(), many);
+    expect(r.added).toBe(6);
+    expect(freeSlots(r.profile)).toBe(0);
+  });
+
+  it("collects actions from folders", () => {
+    const p = makeFolder(profile(), [], 1, "F");
+    expect(allActions(p.page)).toHaveLength(2);
   });
 });

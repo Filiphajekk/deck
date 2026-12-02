@@ -78,6 +78,12 @@ See the list at the end of the session report; highlights of what is *not* done:
 - Spotify setup: the setup web page (127.0.0.1:6545) starts in Deckless; signing in needs the user's Spotify Premium account and was not done here.
 - Side effect of an early bench run: German-named Lazy Deck actions ("Steam starten", "Discord öffnen", …) were pressed and opened apps on the PC; the risky-action list now covers app launching in several languages.
 
+## Spotify setup fix and suggested app profiles (2026-12-02)
+- Spotify setup page never loaded on the user's PC: the host reported language `cs`, the plugin opened `/?lang=cs`, its server threw on the missing `cs.json` after sending the 200 header and the request hung (reproduced: `/cs.json` times out, `/en.json` answers in 9 ms). Plugins now get only Stream Deck languages (fallback `en`).
+- Recipes (`profiles/recipes.rs`): new app profiles are filled with suggested buttons; "Suggest buttons" in the profile bar fills empty slots and skips actions already present; a store plugin (Spotify) is offered with an Install button.
+- ✅ cargo test, clippy, fmt, Vitest, typecheck, lint, prettier.
+- Not checked in the UI here: the user's installed Deckless was running. The Spotify sign-in itself needs the user's Spotify Premium account and a developer app.
+
 ## Open points
 - Run `Deckless_0.1.0_x64-setup.exe`, check it installs and starts (tray icon), and that double-clicking a `.streamDeckPlugin` installs the plugin.
 - SmartScreen warns on the first install of the unsigned `Deckless-Setup.exe` (in-app updates are not affected: files the app downloads have no Mark of the Web). Options checked 2026-11-28: SignPath Foundation (free; needs an OSI licence, CI builds and an approved application; publisher "SignPath Foundation"), an OV certificate (~300–500 USD/year, publisher = the user, reputation still builds over weeks), Azure Artifact Signing (not for individuals outside US/Canada). The user decided to leave it for now.

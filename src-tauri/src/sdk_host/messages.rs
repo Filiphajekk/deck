@@ -297,6 +297,22 @@ pub fn title_parameters_did_change(i: &Instance, title: &str) -> Value {
     })
 }
 
+/// Languages the Stream Deck app itself can run in, i.e. the only values plugins ever see
+/// in `application.language`.
+const STREAM_DECK_LANGUAGES: [&str; 8] = ["de", "en", "es", "fr", "ja", "ko", "zh_CN", "zh_TW"];
+
+/// Language reported to plugins. Czech is not a Stream Deck language, and plugins trust
+/// the value: Essentials for Spotify opens its setup page with `?lang=cs`, asks its own
+/// server for `cs.json`, the server throws on the missing file mid-response and the page
+/// never loads. Plugins get English instead, exactly as on a Stream Deck.
+pub fn plugin_language(lang: &str) -> &'static str {
+    STREAM_DECK_LANGUAGES
+        .iter()
+        .find(|l| **l == lang)
+        .copied()
+        .unwrap_or("en")
+}
+
 /// The `-info` JSON given to plugins on start (SPEC 7.2).
 pub fn info_json(
     plugin_uuid: &str,
@@ -308,7 +324,7 @@ pub fn info_json(
     json!({
         "application": {
             "font": "Segoe UI",
-            "language": language,
+            "language": plugin_language(language),
             "platform": "windows",
             "platformVersion": "10.0",
             "version": HOST_VERSION,
@@ -457,5 +473,20 @@ mod tests {
         assert_eq!(v["application"]["platform"], "windows");
         assert_eq!(v["devices"][0]["size"]["columns"], 3);
         assert_eq!(v["plugin"]["uuid"], "u");
+    }
+
+    #[test]
+    fn plugins_only_see_stream_deck_languages() {
+        // Czech UI: plugins get English (they have no cs.json and break on it).
+        assert_eq!(
+            info_json("u", "1.0", "cs", 3, 3)["application"]["language"],
+            "en"
+        );
+        assert_eq!(
+            info_json("u", "1.0", "en", 3, 3)["application"]["language"],
+            "en"
+        );
+        assert_eq!(plugin_language("de"), "de");
+        assert_eq!(plugin_language("zh_CN"), "zh_CN");
     }
 }

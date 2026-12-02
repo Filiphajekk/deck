@@ -42,7 +42,7 @@ pub const PLUGIN_APPS: [(&str, &str); 4] = [
     ("teams.exe", "Microsoft Teams"),
 ];
 
-fn browser_buttons(lang: Lang, incognito: Action) -> Vec<Button> {
+pub(super) fn browser_buttons(lang: Lang, incognito: Action) -> Vec<Button> {
     vec![
         Button::new(
             &t(lang, "Nová karta", "New tab"),
@@ -73,6 +73,36 @@ fn browser_buttons(lang: Lang, incognito: Action) -> Vec<Button> {
             &t(lang, "Historie", "History"),
             "history",
             hk(true, false, false, "H"),
+        ),
+    ]
+}
+
+pub(super) fn vscode_buttons(lang: Lang) -> Vec<Button> {
+    vec![
+        Button::new(
+            &t(lang, "Paleta příkazů", "Command palette"),
+            "command",
+            hk(true, true, false, "P"),
+        ),
+        Button::new(
+            &t(lang, "Terminál", "Terminal"),
+            "square-terminal",
+            hk(true, false, false, "Backquote"),
+        ),
+        Button::new(
+            &t(lang, "Hledat v souborech", "Find in files"),
+            "search",
+            hk(true, true, false, "F"),
+        ),
+        Button::new(
+            &t(lang, "Boční panel", "Sidebar"),
+            "panel-left",
+            hk(true, false, false, "B"),
+        ),
+        Button::new(
+            &t(lang, "Formátovat", "Format document"),
+            "wand-2",
+            hk(false, true, true, "F"),
         ),
     ]
 }
@@ -112,33 +142,7 @@ pub fn starter_profiles(
             "starter-vscode",
             "VS Code",
             vec![VSCODE.into()],
-            vec![
-                Button::new(
-                    &t(lang, "Paleta příkazů", "Command palette"),
-                    "command",
-                    hk(true, true, false, "P"),
-                ),
-                Button::new(
-                    &t(lang, "Terminál", "Terminal"),
-                    "square-terminal",
-                    hk(true, false, false, "Backquote"),
-                ),
-                Button::new(
-                    &t(lang, "Hledat v souborech", "Find in files"),
-                    "search",
-                    hk(true, true, false, "F"),
-                ),
-                Button::new(
-                    &t(lang, "Boční panel", "Sidebar"),
-                    "panel-left",
-                    hk(true, false, false, "B"),
-                ),
-                Button::new(
-                    &t(lang, "Formátovat", "Format document"),
-                    "wand-2",
-                    hk(false, true, true, "F"),
-                ),
-            ],
+            vscode_buttons(lang),
         ));
     }
     if installed.contains(OBS) && obs_configured {

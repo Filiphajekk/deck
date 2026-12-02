@@ -178,3 +178,29 @@ export function normalizeExe(exe: string): string {
   const name = exe.split(/[\\/]/).pop() ?? exe;
   return name.trim().toLowerCase();
 }
+
+/** Every action in the profile, including those inside folders (multi/toggle stay whole). */
+export function allActions(page: Page): Action[] {
+  return page.slots.flatMap((b) =>
+    !b ? [] : b.action.type === "folder" ? allActions(b.action.page) : [b.action],
+  );
+}
+
+/** Puts `buttons` into the empty slots of the top page in order; returns how many fit. */
+export function fillEmptySlots(
+  profile: Profile,
+  buttons: Button[],
+): { profile: Profile; added: number } {
+  const slots = profile.page.slots.slice();
+  let added = 0;
+  for (let i = 0; i < slots.length && added < buttons.length; i++) {
+    if (slots[i] || isReserved(profile.layout, [], i)) continue;
+    slots[i] = buttons[added++];
+  }
+  return { profile: { ...profile, page: { slots } }, added };
+}
+
+/** Number of empty slots on the top page. */
+export function freeSlots(profile: Profile): number {
+  return profile.page.slots.filter((s, i) => !s && !isReserved(profile.layout, [], i)).length;
+}

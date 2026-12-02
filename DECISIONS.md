@@ -120,3 +120,10 @@ Decisions made where the spec left room (one sentence each, newest at the bottom
 - Plugin and action names are localized from `<lang>.json` with `en.json` as fallback, like the Stream Deck app.
 - C# plugins that are framework-dependent .NET apps (`<exe>.runtimeconfig.json`) get the .NET they need: if Windows lacks that major, the official runtime zips (plus the Windows Desktop runtime when needed) are downloaded from Microsoft, checked against SHA-512 values pinned in `sdk_host/dotnet_runtime.rs`, merged into `%APPDATA%\Deckless\runtimes\dotnet` and the plugin starts with `DOTNET_ROOT` (and `DOTNET_ROLL_FORWARD=Major` for majors that are not pinned). Star Citizen and Command Sender needed .NET 8.
 - The bench is not run automatically (it downloads ~70 plugins and runtimes); run it before changing the catalog: `cargo run --release --example plugin_bench -- catalog`.
+
+## Suggested app profiles (requested by the user)
+- Plugins see only languages the Stream Deck app has (de, en, es, fr, ja, ko, zh_CN, zh_TW), anything else is reported as `en`. Deckless's own UI language for plugin names (`<lang>.json`) is unchanged.
+- Suggestions are fixed recipes per exe, not guesses from the network or an AI: only the apps' default shortcuts, which reach the app because the profile is active only while it is in the foreground.
+- A recipe slot lists alternatives: a plugin action only when the plugin is installed and ready (Essentials for Spotify is ready once its global settings hold a `refreshToken`), otherwise a built-in fallback, so a suggested profile works right away. An installed but not signed-in Spotify plugin gets its Setup button first.
+- Discord uses its own default keybinds (Ctrl+Shift+M / Ctrl+Shift+D) instead of Lazy Deck: they toggle Discord's real mute/deafen and work outside voice channels too.
+- Unknown apps get window helpers, plus their own volume when they have an audio session right now.

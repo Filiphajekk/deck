@@ -1,13 +1,23 @@
 // Profile bar above the preview: name, apps, layout, fill from default, import/export/delete.
+import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
-import { Download, Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
-import { useT } from "../i18n";
+import { Download, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLang, useT } from "../i18n";
 import { api } from "../lib/api";
 import { APP_NAME, PROFILE_EXPORT_EXT } from "../lib/branding";
 import type { Layout, Profile } from "../types/profile";
 import { AppPicker } from "./AppPicker";
-import { changeLayout, lostByLayout, normalizeExe } from "./model";
+import {
+  allActions,
+  changeLayout,
+  fillEmptySlots,
+  freeSlots,
+  lostByLayout,
+  normalizeExe,
+} from "./model";
+import { errorText } from "./errorText";
+import type { StoreItem } from "./StoreView";
 import { validateExeName } from "./validation";
 import { Btn, Modal, NumberInput, Select, TextInput, Toggle } from "./ui";
 
@@ -26,6 +36,80 @@ export function ProfileSettings({
   const [pendingLayout, setPendingLayout] = useState<{ layout: Layout; lost: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const isDefault = profile.id === "default";
+  const lang = useLang();
+  const [busy, setBusy] = useState(false);
+  const [storeHint, setStoreHint] = useState<StoreItem | null>(null);
+  const firstApp = profile.apps[0] ?? null;
+
+  // A store plugin that would make this app's profile better (e.g. Spotify), if not installed.
+  useEffect(() => {
+    setStoreHint(null);
+    setMessage(null);
+    if (!firstApp) return;
+    let alive = true;
+    api
+      .suggestButtons(firstApp, [], 0)
+      .then(async (s) => {
+        if (!s.storePlugin) return;
+        const items = await invoke<StoreItem[]>("store_catalog");
+        const item = items.find((i) => i.id === s.storePlugin && !i.installed);
+        if (alive && item) setStoreHint(item);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [profile.id, firstApp]);
+
+  /** Fills empty slots with buttons suited to the profile's apps. */
+  const suggest = async (base: Profile = profile): Promise<number> => {
+    let p = base;
+    let added = 0;
+    for (const exe of p.apps) {
+      const free = freeSlots(p);
+      if (free === 0) break;
+      const s = await api.suggestButtons(exe, allActions(p.page), free);
+      const r = fillEmptySlots(p, s.buttons);
+      p = r.profile;
+      added += r.added;
+    }
+    if (added > 0) onChange(p);
+    return added;
+  };
+
+  const onSuggest = async () => {
+    if (freeSlots(profile) === 0) {
+      setMessage(t("suggest.full"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const n = await suggest();
+      setMessage(n > 0 ? t("suggest.added", { n }) : t("suggest.nothing"));
+    } catch (e) {
+      setMessage(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const installHint = async () => {
+    if (!storeHint) return;
+    setBusy(true);
+    setMessage(t("store.downloading"));
+    try {
+      await invoke("store_install", { id: storeHint.id });
+      const name = storeHint.name;
+      setStoreHint(null);
+      // The plugin's own buttons (or its setup button) are suggested right away.
+      await suggest();
+      setMessage(t("suggest.pluginInstalled", { name }));
+    } catch (e) {
+      setMessage(errorText(t, String(e)));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const applyLayout = (layout: Layout) => {
     const lost = lostByLayout(profile, layout);
@@ -141,12 +225,37 @@ export function ProfileSettings({
           <Btn small variant="ghost" onClick={() => setAppDialog(true)}>
             <Plus size={13} /> {t("profile.addApp")}
           </Btn>
+          {firstApp && (
+            <Btn
+              small
+              variant="ghost"
+              disabled={busy}
+              onClick={onSuggest}
+              title={t("suggest.tooltip")}
+            >
+              <Sparkles size={13} /> {t("suggest.button")}
+            </Btn>
+          )}
           <div className="flex-1" />
           <Toggle
             checked={profile.fillFromDefault}
             onChange={(fillFromDefault) => onChange({ ...profile, fillFromDefault })}
             label={t("profile.fill")}
           />
+        </div>
+      )}
+      {storeHint && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-sky-900/60 bg-sky-950/40 px-3 py-2 text-xs text-sky-100">
+          <Sparkles size={13} className="shrink-0 text-sky-300" />
+          <span className="min-w-0 flex-1">
+            {t("suggest.storeHint", {
+              name: storeHint.name,
+              description: storeHint.description[lang] ?? storeHint.description.en,
+            })}
+          </span>
+          <Btn small variant="primary" disabled={busy} onClick={installHint}>
+            {t("suggest.install")}
+          </Btn>
         </div>
       )}
       {message && <p className="text-xs text-neutral-400">{message}</p>}

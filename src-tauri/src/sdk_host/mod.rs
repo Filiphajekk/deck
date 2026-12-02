@@ -812,6 +812,15 @@ impl Host {
             .collect()
     }
 
+    pub fn is_installed(&self, plugin: &str) -> bool {
+        self.inner.lock().plugins.contains_key(plugin)
+    }
+
+    /// Global settings a plugin saved (setup state such as a finished sign-in).
+    pub fn global_settings(&self, plugin: &str) -> Value {
+        self.settings.global(plugin)
+    }
+
     pub fn list(&self) -> Vec<PluginInfo> {
         let uuids: Vec<String> = self.inner.lock().plugins.keys().cloned().collect();
         uuids.iter().filter_map(|u| self.plugin_info(u)).collect()

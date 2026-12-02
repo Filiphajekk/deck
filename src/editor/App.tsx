@@ -16,6 +16,8 @@ import { DndProvider, type DragPayload } from "./dnd";
 import {
   duplicateSlot,
   emptyPage,
+  fillEmptySlots,
+  freeSlots,
   getPage,
   isReserved,
   makeFolder,
@@ -208,16 +210,22 @@ function Editor({ config, setConfig }: { config: Config; setConfig: (c: Config) 
     if (b) placeButton(slot, b);
   };
 
-  const createForApp = (app: AppInfo) => {
+  const createForApp = async (app: AppInfo) => {
     const existing = profiles.find((p) => p.apps.includes(app.exe));
     if (existing) {
       selectProfile(existing.id);
       return;
     }
     const name = app.name.replace(/\.lnk$/i, "") || app.exe;
-    const p = newProfile(name, [app.exe]);
-    setProfiles((list) => [...list, p]);
-    api.saveProfile(p).then(() => selectProfile(p.id));
+    const empty = newProfile(name, [app.exe]);
+    // Start with what people usually want for this app (Spotify: playback, Discord: mute
+    // and deafen...). Without suggestions the profile simply starts empty.
+    const suggested = await api
+      .suggestButtons(app.exe, [], freeSlots(empty))
+      .then((s) => fillEmptySlots(empty, s.buttons).profile)
+      .catch(() => empty);
+    setProfiles((list) => [...list, suggested]);
+    api.saveProfile(suggested).then(() => selectProfile(suggested.id));
   };
 
   const deleteProfile = async () => {

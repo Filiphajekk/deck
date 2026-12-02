@@ -446,6 +446,56 @@ pub async fn plugin_action_defaults(
     })
 }
 
+/// Plugins as seen by the profile recipes: buttons come with the plugin's own title and
+/// icon, readiness follows the plugin's saved setup state.
+struct HostPlugins(std::sync::Arc<crate::sdk_host::Host>);
+
+impl crate::profiles::recipes::PluginEnv for HostPlugins {
+    fn button(&self, plugin: &str, action: &str) -> Option<Button> {
+        let (title, icon, state_b) = self.0.action_defaults(plugin, action)?;
+        Some(Button {
+            id: crate::profiles::model::new_id(),
+            title,
+            icon,
+            state_b,
+            action: Action::Plugin {
+                plugin_uuid: plugin.into(),
+                action_uuid: action.into(),
+            },
+        })
+    }
+    fn ready(&self, plugin: &str) -> bool {
+        self.installed(plugin)
+            && crate::profiles::recipes::plugin_ready(plugin, &self.0.global_settings(plugin))
+    }
+    fn installed(&self, plugin: &str) -> bool {
+        self.0.is_installed(plugin)
+    }
+}
+
+/// Buttons suggested for an app profile (`exe`), at most `max`, without the ones whose
+/// action is already in `existing`.
+#[tauri::command]
+pub async fn suggest_buttons(
+    exe: String,
+    existing: Vec<Action>,
+    max: usize,
+) -> CmdResult<crate::profiles::recipes::Suggestion> {
+    let lang = core().lang();
+    let host = crate::sdk_host::host().cloned();
+    blocking(move || {
+        let exe = exe.trim().to_ascii_lowercase();
+        crate::audio::com_init();
+        let plays_audio = crate::audio::sessions::apps_with_sessions().contains(&exe);
+        let env: Box<dyn crate::profiles::recipes::PluginEnv> = match host {
+            Some(h) => Box::new(HostPlugins(h)),
+            None => Box::new(crate::profiles::recipes::NoPlugins),
+        };
+        crate::profiles::recipes::suggest(lang, &exe, plays_audio, env.as_ref(), &existing, max)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn property_inspector_url(
     plugin_uuid: String,

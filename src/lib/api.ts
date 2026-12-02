@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Config } from "../types/config";
 import type { PanelGeometry } from "../types/overlay";
-import type { AudioFlow, Button, Layout, Profile } from "../types/profile";
+import type { Action, AudioFlow, Button, Layout, Profile } from "../types/profile";
 
 export interface AppInfo {
   name: string;
@@ -14,6 +14,15 @@ export interface AudioDevice {
   id: string;
   name: string;
   isDefault: boolean;
+}
+
+/** Buttons suggested for an app profile (src-tauri/src/profiles/recipes.rs). */
+export interface Suggestion {
+  buttons: Button[];
+  /** Store catalog id of a plugin worth installing for this app. */
+  storePlugin: string | null;
+  /** False when the app is not known and only generic buttons are suggested. */
+  known: boolean;
 }
 
 export const api = {
@@ -35,6 +44,8 @@ export const api = {
   audioDevices: (flow: AudioFlow) => invoke<AudioDevice[]>("audio_devices", { flow }),
   audioApps: () => invoke<string[]>("audio_apps"),
   exportProfile: (id: string, path: string) => invoke<void>("export_profile", { id, path }),
+  suggestButtons: (exe: string, existing: Action[], max: number) =>
+    invoke<Suggestion>("suggest_buttons", { exe, existing, max }),
   importProfile: (path: string) => invoke<Profile>("import_profile", { path }),
   exportAll: (path: string) => invoke<void>("export_all", { path }),
   importAll: (path: string) => invoke<number>("import_all", { path }),

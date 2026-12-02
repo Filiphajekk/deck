@@ -9,6 +9,8 @@ What changes between Deckless versions. Every version is in GitHub [Releases](ht
 
 ## Unreleased
 
+## 1.1.0 – 2026-12-02
+
 ### Česky
 
 - Opraveno: tlačítko Setup u pluginu Spotify otevřelo v češtině prázdnou stránku, která se nikdy nenačetla. Pluginům se teď hlásí jazyk, kterému rozumí (stejně jako Stream Deck), takže průvodce nastavením funguje.
@@ -20,7 +22,6 @@ What changes between Deckless versions. Every version is in GitHub [Releases](ht
 - Fixed: the Setup button of the Spotify plugin opened a blank page that never loaded when Deckless was in Czech. Plugins are now told a language they understand (like on a Stream Deck), so the setup guide works.
 - A new app profile now starts with buttons that suit the app: playback and volume for Spotify, mute, deafen and shortcuts for Discord, meeting controls for Teams and Zoom, plus Slack, VLC, browsers and VS Code. Other apps get their volume (when they play sound) and window controls.
 - "Suggest buttons" in a profile fills empty slots with what is still missing for the app. When the store has a plugin for the app (e.g. Spotify), it offers to install it right there.
-
 
 ## 1.0.1 – 2026-11-28
 
